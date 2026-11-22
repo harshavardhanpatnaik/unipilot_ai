@@ -1,0 +1,187 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  /* ── Cobalt Blue – Primary Structure ── */
+  --color-cobalt-950: #17233F;
+  --color-cobalt-900: #243B64;
+  --color-cobalt-800: #2D4A7E;
+  --color-cobalt-700: #356AE6;
+  --color-cobalt-600: #467BEE;
+  --color-cobalt-500: #527FEA;
+  --color-cobalt-400: #8AAAF5;
+  --color-cobalt-300: #DCE8FF;
+  --color-cobalt-200: #E8F0FE;
+  --color-cobalt-100: #F0F4FF;
+  --color-cobalt-50: #F8FAFC;
+
+  /* ── Tangerine – Accent Actions ── */
+  --color-tangerine-950: #2E1912;
+  --color-tangerine-900: #3D1F17;
+  --color-tangerine-800: #E47738;
+  --color-tangerine-700: #EA8141;
+  --color-tangerine-600: #F08A4B;
+  --color-tangerine-500: #F59E0B;
+  --color-tangerine-400: #FFF0E5;
+  --color-tangerine-300: #FFE1CC;
+  --color-tangerine-200: #FFE8D0;
+  --color-tangerine-100: #FFF7ED;
+  --color-tangerine-50: #FFFAF0;
+
+  /* ── Cloud White – Surfaces ── */
+  --color-cloud-white: #FFFFFF;
+  --color-cloud-offwhite: #F3F5F8;
+  --color-cloud-text: #202938;
+  --color-cloud-text-secondary: #687386;
+  --color-cloud-text-muted: #8993A3;
+  --color-cloud-border: #E1E6EF;
+
+  /* ── Semantic Colors ── */
+  --color-success: #2E8B57;
+  --color-warning: #F08A4B;
+  --color-error: #E47738;
+  --color-info: #356AE6;
+
+  /* ── Backward-compatible aliases ── */
+  --color-navy-950: #17233F;
+  --color-navy-900: #243B64;
+  --color-navy-800: #356AE6;
+  --color-navy-700: #527FEA;
+  --color-navy-600: #DCE8FF;
+  --color-navy-400: #F0F4FF;
+  --color-purple-600: #F08A4B;
+  --color-purple-50: #FFF0E5;
+  --color-brown-800: #E47738;
+  --color-brown-950: #2E1912;
+  --color-brown-600: #F08A4B;
+  --color-brown-400: #FFF0E5;
+
+  /* ── Spacing Scale ── */
+  --space-3xs: 0.125rem;
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+  --space-3xl: 4rem;
+
+  /* ── Border Radius ── */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.5rem;
+  --radius-full: 9999px;
+
+  /* ── Shadows & Elevation ── */
+  --shadow-xs: 0 1px 1px 0 rgba(17, 35, 63, 0.05);
+  --shadow-sm: 0 1px 2px 0 rgba(17, 35, 63, 0.05), 0 1px 1px 0 rgba(17, 35, 63, 0.03);
+  --shadow-md: 0 4px 6px -1px rgba(17, 35, 63, 0.07), 0 2px 4px -2px rgba(17, 35, 63, 0.05);
+  --shadow-lg: 0 10px 15px -3px rgba(17, 35, 63, 0.1), 0 4px 6px -2px rgba(17, 35, 63, 0.05);
+  --shadow-xl: 0 20px 25px -5px rgba(17, 35, 63, 0.1), 0 8px 10px -3px rgba(17, 35, 63, 0.03);
+
+  /* ── Z-index Layers ── */
+  --z-dropdown: 1000;
+  --z-sticky: 1020;
+  --z-fixed: 1030;
+  --z-modal: 1040;
+  --z-popover: 1050;
+  --z-tooltip: 1060;
+
+  /* ── Transitions & Animations ── */
+  --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 120ms;
+  --duration-standard: 200ms;
+  --duration-slow: 300ms;
+
+  /* ── Layout Dimensions ── */
+  --sidebar-width: 260px;
+  --sidebar-collapsed-width: 64px;
+  --topbar-height: 64px;
+  --max-content-width: 1200px;
+
+  /* ── Focus Ring Colors ── */
+  --focus-ring: #356AE6;
+  --focus-ring-offset: #FFFFFF;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    font-family: 'Inter', 'Manrope', system-ui, -apple-system, BlinkMacSystemFont,
+      'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans',
+      'Helvetica Neue', sans-serif;
+    background-color: var(--color-cloud-offwhite);
+    color: var(--color-cloud-text);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.6;
+    font-size: 14px;
+  }
+
+  h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
+    font-family: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  h1 { font-size: 1.75rem; }
+  h2 { font-size: 1.5rem; }
+  h3 { font-size: 1.25rem; }
+  h4 { font-size: 1rem; }
+
+  code, pre, .technical {
+    font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+    font-weight: 500;
+  }
+
+  /* ── Focus ring for keyboard accessibility ── */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-info ring-offset-2;
+  }
+
+  /* ── Minimal scrollbar ── */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-cobalt-300/40 rounded-full;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-cobalt-300/60;
+  }
+
+  /* ── Reduced motion support ── */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  /* ── Skip-to-content link (a11y) ── */
+  .skip-nav {
+    @apply sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50
+           focus:px-4 focus:py-2 focus:bg-info focus:text-white
+           focus:rounded-lg focus:text-sm focus:font-medium;
+  }
+
+  /* ── Focus visible fallback for non-Tailwind browsers ── */
+  .focus-visible:focus-visible {
+    outline: 2px solid var(--color-info);
+    outline-offset: 2px;
+  }
+}

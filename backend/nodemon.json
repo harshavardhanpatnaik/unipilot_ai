@@ -1,0 +1,12 @@
+{
+  "watch": ["src/"],
+  "ext": "js,mjs,json",
+  "ignore": [
+    "src/automation/temp/*",
+    "tests/*",
+    "scripts/*",
+    "*.log",
+    "node_modules/*"
+  ],
+  "delay": 1500
+}

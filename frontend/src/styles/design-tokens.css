@@ -1,0 +1,136 @@
+/*
+ * UniPilot AI Design Tokens
+ * Cobalt Blue × Tangerine × Cloud White design system
+ * Version: 0.8.0 - TASK A: Global Foundation
+ */
+
+/* Color Tokens - Cobalt Blue (Primary) */
+:root {
+  --color-cobalt-950: #17233F;
+  --color-cobalt-900: #243B64;
+  --color-cobalt-800: #356AE6;
+  --color-cobalt-700: #527FEA;
+  --color-cobalt-600: #DCE8FF;
+  --color-cobalt-500: #F0F4FF;
+  --color-cobalt-400: #A8B6D1;
+  --color-cobalt-300: #C5D0E0;
+  --color-cobalt-200: #E0E8F5;
+  --color-cobalt-100: #F0F4FF;
+
+  /* Color Tokens - Tangerine (Accent) */
+  --color-tangerine-950: #2E1912;
+  --color-tangerine-900: #3D1F17;
+  --color-tangerine-800: #E47738;
+  --color-tangerine-700: #F08A4B;
+  --color-tangerine-600: #FFF0E5;
+  --color-tangerine-500: #FFE8D0;
+
+  /* Color Tokens - Cloud White (Surface) */
+  --color-cloud-white: #FFFFFF;
+  --color-cloud-offwhite: #F3F5F8;
+  --color-cloud-text: #202938;
+  --color-cloud-text-secondary: #687386;
+  --color-cloud-text-muted: #8993A3;
+  --color-cloud-border: #E1E6EF;
+
+  /* Semantic Colors */
+  --color-success: #2E8B57;
+  --color-warning: #F08A4B;
+  --color-error: #E47738;
+  --color-info: #356AE6;
+
+  /* Semantic Aliases (for backward compatibility) */
+  --color-navy-950: var(--color-cobalt-950);
+  --color-navy-900: var(--color-cobalt-900);
+  --color-navy-800: var(--color-cobalt-800);
+  --color-navy-700: var(--color-cobalt-700);
+  --color-navy-600: var(--color-cobalt-600);
+  --color-navy-500: var(--color-cobalt-500);
+
+  --color-purple-600: #F08A4B;
+  --color-purple-900: #2E1912;
+  --color-purple-800: #3D1F17;
+  --color-purple-400: #FFF0E5;
+
+  --color-brown-600: #F08A4B;
+  --color-brown-950: #2E1912;
+  --color-brown-900: #3D1F17;
+  --color-brown-800: #E47738;
+
+  /* Surface Tokens */
+  --surface-bg: #F3F5F8;
+  --surface-card: #FFFFFF;
+  --surface-border: #E1E6EF;
+
+  /* Content Colors */
+  --color-content-primary: #202938;
+  --color-content-secondary: #687386;
+  --color-content-muted: #8993A3;
+
+  /* Spacing Scale (0-8 = 0 to 2rem) */
+  --spacing-0: 0px;
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-5: 1.25rem;
+  --spacing-6: 1.5rem;
+  --spacing-7: 1.75rem;
+  --spacing-8: 2rem;
+
+  /* Motion Tokens */
+  --duration-fast: 150ms;
+  --duration-medium: 250ms;
+  --duration-slow: 350ms;
+
+  --easing-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+  --easing-in: cubic-bezier(0.4, 0, 1, 1);
+  --easing-out: cubic-bezier(0, 0, 0.2, 1);
+  --easing-elastic: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Elevation shadows */
+  --shadow-sm: 0 1px 2px 0 rgba(23, 35, 63, 0.05), 0 1px 3px -1px rgba(23, 35, 63, 0.03), 0 2px 4px -2px rgba(23, 35, 63, 0.02);
+  --shadow-md: 0 4px 6px -1px rgba(23, 35, 63, 0.07), 0 2px 4px -2px rgba(23, 35, 63, 0.05), 0 4px 8px -4px rgba(23, 35, 63, 0.04);
+  --shadow-lg: 0 8px 10px -4px rgba(23, 35, 63, 0.1), 0 4px 14px -4px rgba(23, 35, 63, 0.06), 0 16px 24px -12px rgba(23, 35, 63, 0.04);
+  --shadow-xl: 0 20px 25px -5px rgba(23, 35, 63, 0.1), 0 8px 10px -6px rgba(23, 35, 63, 0.08), 0 25px 50px -25px rgba(23, 35, 63, 0.05);
+  --shadow-2xl: 0 25px 50px -12px rgba(23, 35, 63, 0.15);
+
+  /* Border Radius Scale */
+  --radius-xs: 0.25rem;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.5rem;
+  --radius-full: 9999px;
+
+  /* Typography Scale using clamp() */
+  --font-size-display: clamp(2.5rem, 5vw, 3.5rem);
+  --font-size-h1: clamp(1.75rem, 4vw, 2.5rem);
+  --font-size-h2: clamp(1.5rem, 3.5vw, 2rem);
+  --font-size-h3: clamp(1.25rem, 3vw, 1.75rem);
+  --font-size-h4: clamp(1rem, 2.5vw, 1.25rem);
+  --font-size-body-large: clamp(1rem, 2.25vw, 1.125rem);
+  --font-size-body: clamp(0.875rem, 2vw, 1rem);
+  --font-size-body-sm: clamp(0.75rem, 1.75vw, 0.875rem);
+
+  /* Focus Styles */
+  --focus-ring-width: 2px;
+  --focus-ring-color: var(--color-info);
+  --focus-ring-offset: 2px;
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 20ms;
+    --duration-medium: 50ms;
+    --duration-slow: 100ms;
+  }
+
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

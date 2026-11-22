@@ -1,0 +1,97 @@
+/*
+ * UniPilot AI Motion Utilities
+ * Animation primitives and transition utilities
+ * Version: 0.8.0 - TASK A: Global Foundation
+ */
+
+@layer base {
+  /* Smooth transition defaults for elements */
+  * {
+    transition-property: background-color, border-color, color, box-shadow, transform, opacity, fill, stroke;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: var(--duration-fast, 150ms);
+  }
+
+  /* Hover scale effects */
+  .hover\:scale-102:hover {
+    transform: scale(1.02);
+  }
+
+  .hover\:scale-105:hover {
+    transform: scale(1.05);
+  }
+
+  /* Focus styles */
+  *:focus-visible {
+    outline: 2px solid var(--focus-ring, #356AE6);
+    outline-offset: 2px;
+  }
+
+  /* Skeleton loading shimmer */
+  .skeleton {
+    background: linear-gradient(90deg, var(--color-cloud-offwhite, #F3F5F8) 25%, var(--color-cloud-border, #E1E6EF) 50%, var(--color-cloud-offwhite, #F3F5F8) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s linear infinite;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+}
+
+@layer utilities {
+  /* Transition classes */
+  .transition-smooth {
+    @apply transition-all duration-200 ease-in-out;
+  }
+
+  .transition-fast {
+    @apply transition-all duration-150 ease-in-out;
+  }
+
+  .transition-slow {
+    @apply transition-all duration-300 ease-in-out;
+  }
+
+  /* Hover lift effects */
+  .hover\:lift {
+    @apply transition-transform duration-200 ease-in-out;
+  }
+
+  .hover\:lift:hover {
+    transform: translateY(-2px);
+  }
+
+  /* Card lift with shadow */
+  .card-lift {
+    @apply transition-all duration-200 ease-in-out;
+  }
+
+  .card-lift:hover {
+    @apply transform -translate-y-1 shadow-lg;
+  }
+
+  /* Button press effect */
+  .press-effect:active {
+    transform: scale(0.98);
+    transition: transform 80ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Pulse animation */
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .animate-pulse-custom {
+    animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  /* Stagger delay utilities */
+  .stagger-1 { animation-delay: 50ms; }
+  .stagger-2 { animation-delay: 100ms; }
+  .stagger-3 { animation-delay: 150ms; }
+  .stagger-4 { animation-delay: 200ms; }
+  .stagger-5 { animation-delay: 250ms; }
+}

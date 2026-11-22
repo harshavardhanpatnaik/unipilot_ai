@@ -1,0 +1,332 @@
+/*
+ * UniPilot AI Animation Primitives
+ * Cobalt Blue × Tangerine × Cloud White motion design system
+ * Version: 0.8.0 - TASK A: Global Foundation
+ */
+
+/* ============================================================================
+ * Focus Visibility Utility Classes
+ * ============================================================================ */
+
+/* Global focus-visible polyfill */
+.focus-visible:focus:not(.focus-visible),
+.focus-none:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* Focus ring utilities */
+.focus-ring {
+  --tw-ring-offset-shadow: var(--tw-ring-offset-color, transparent);
+  --tw-ring-color: var(--color-info, #356AE6);
+  --tw-ring-opacity: 1;
+  --tw-ring-shadow: calc(var(--tw-ring-width, 2px) * 1px) calc(var(--tw-ring-width, 2px) * 1px) var(--tw-ring-blur, 0px) var(--tw-ring-spread, 0px) var(--tw-ring-color hsl(210 100% 40% / var(--tw-ring-opacity)));
+  box-shadow: var(--tw-ring-offset-shadow), var(--tw-ring-shadow);
+}
+
+/* ============================================================================
+ * Smooth Transition Utilities
+ * ============================================================================ */
+
+/* Base transition utilities */
+.transition-smooth {
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.transition-faster {
+  transition: all 100ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.transition-slower {
+  transition: all 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.transition-duration-fast {
+  transition-duration: 150ms;
+}
+
+.transition-duration-medium {
+  transition-duration: 250ms;
+}
+
+.transition-duration-slow {
+  transition-duration: 350ms;
+}
+
+/* Easing functions */
+.easing-in-out {
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.easing-in {
+  transition-timing-function: cubic-bezier(0.4, 0, 1, 1);
+}
+
+.easing-out {
+  transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* ============================================================================
+ * Hover Effects
+ * ============================================================================ */
+
+/* Scale effects */
+.hover-scale-sm:hover {
+  transform: scale(1.02);
+  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hover-scale-md:hover {
+  transform: scale(1.05);
+  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hover-scale-lg:hover {
+  transform: scale(1.08);
+  transition: transform 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Shadow lift effects */
+.hover-shadow-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg, 0 8px 10px -4px rgba(23, 35, 63, 0.1));
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hover-shadow-lift-sm:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(23, 35, 63, 0.07));
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Ripple effect container */
+.ripple-container {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple-container::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(53, 106, 230, 0.2) 0%, transparent 70%);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+/* ============================================================================
+ * Interactive State Effects
+ * ============================================================================ */
+
+/* Button press effect */
+.press-effect:active {
+  transform: scale(0.98);
+  transition: transform 80ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Card hover with lift */
+.card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-xl, 0 20px 25px -5px rgba(23, 35, 63, 0.1));
+  transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Tangerine highlight on hover */
+.hover-tangerine {
+  color: var(--color-tangerine-700, #F08A4B);
+  transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hover-tangerine-bg {
+  background-color: var(--color-tangerine-600, #FFF0E5);
+  transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================================================
+ * Focus States
+ * ============================================================================ */
+
+/* Default focus ring */
+.focus-ring-default:focus {
+  outline: 2px solid var(--color-info, #356AE6);
+  outline-offset: 2px;
+}
+
+/* Tangerine focus ring */
+.focus-ring-tangerine:focus {
+  outline: 2px solid var(--color-tangerine-700, #F08A4B);
+  outline-offset: 2px;
+}
+
+/* Cobalt focus ring */
+.focus-ring-cobalt:focus {
+  outline: 2px solid var(--color-cobalt-800, #356AE6);
+  outline-offset: 2px;
+}
+
+/* Glow effect on focus */
+.focus-glow:focus {
+  box-shadow: 0 0 0 3px rgba(53, 106, 230, 0.3), 0 4px 6px -1px rgba(23, 35, 63, 0.07);
+  transition: box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ============================================================================
+ * Loading & Skeleton States
+ * ============================================================================ */
+
+/* Pulse animation */
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.animated-pulse {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Shimmer skeleton */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(90deg, var(--color-cloud-offwhite, #F3F5F8) 25%, var(--color-cloud-border, #E1E6EF) 50%, var(--color-cloud-offwhite, #F3F5F8) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s linear infinite;
+}
+
+/* ============================================================================
+ * Staggered Loading
+ * ============================================================================ */
+
+/* Stagger children */
+.stagger-enter {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.stagger-enter.stagger-enter-active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Stagger delay utilities */
+.stagger-1 { animation-delay: 50ms; }
+.stagger-2 { animation-delay: 100ms; }
+.stagger-3 { animation-delay: 150ms; }
+.stagger-4 { animation-delay: 200ms; }
+.stagger-5 { animation-delay: 250ms; }
+
+/* ============================================================================
+ * Reduced Motion Support
+ * ============================================================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  /* Disable all transitions */
+  *, *::before, *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+    transition-timing-function: step-end !important;
+    animation-timing-function: step-end !important;
+  }
+
+  /* Scale effects disabled */
+  .hover-scale-sm:hover,
+  .hover-scale-md:hover,
+  .hover-scale-lg:hover,
+  .press-effect:active {
+    transform: none !important;
+  }
+
+  /* Pulse disabled */
+  .animated-pulse {
+    animation: none !important;
+  }
+
+  /* Shimmer disabled */
+  .skeleton {
+    animation: none !important;
+    background: var(--color-cloud-offwhite, #F3F5F8);
+  }
+
+  /* Lift effects disabled */
+  .hover-shadow-lift:hover,
+  .card-lift:hover {
+    transform: none !important;
+    box-shadow: var(--shadow-md, 0 4px 6px -1px rgba(23, 35, 63, 0.07)) !important;
+  }
+}
+
+/* ============================================================================
+ * Scroll-Based Animations (Intersection Observer)
+ * ============================================================================ */
+
+/* Fade in from bottom */
+.animate-fade-in-up {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1), transform 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.animate-fade-in-up.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Fade in from left */
+.animate-fade-in-left {
+  opacity: 0;
+  transform: translateX(-20px);
+  transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1), transform 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.animate-fade-in-left.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* Fade in from right */
+.animate-fade-in-right {
+  opacity: 0;
+  transform: translateX(20px);
+  transition: opacity 300ms cubic-bezier(0.4, 0, 0.2, 1), transform 300ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.animate-fade-in-right.visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* ============================================================================
+ * Utility: Staggered Children via CSS
+ * ============================================================================ */
+
+/* Parent class to enable staggered animation of children */
+.stagger-children {
+  display: flex;
+  flex-direction: column;
+}
+
+.stagger-children > *:not(:first-child) {
+  margin-top: var(--spacing-4, 1rem);
+  opacity: 0;
+  transform: translateY(10px);
+  transition: all 200ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.stagger-children > *:not(:first-child) {
+  animation: staggerFadeInUp 200ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes staggerFadeInUp {
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
