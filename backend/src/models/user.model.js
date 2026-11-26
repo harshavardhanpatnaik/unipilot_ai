@@ -37,6 +37,19 @@ const userSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    imageInstructions: {
+      type: String,
+      default: '',
+      trim: true,
+      maxlength: [1500, 'Image instructions cannot exceed 1500 characters.'],
+    },
+    imagePreferencesHistory: [
+      {
+        feedbackText: { type: String, default: '' },
+        satisfied: { type: Boolean, default: true },
+        createdAt: { type: Date, default: Date.now },
+      },
+    ],
   },
   {
     timestamps: true, // Automatically manages createdAt and updatedAt
@@ -65,6 +78,7 @@ userSchema.methods.toSafeJSON = function () {
     name: this.name,
     email: this.email,
     status: this.status,
+    imageInstructions: this.imageInstructions || '',
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,
   };

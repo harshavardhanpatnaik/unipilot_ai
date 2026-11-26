@@ -8,55 +8,44 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const frontendRoot = path.resolve(__dirname, '..');
 
-describe('Phase 3 Design System & Frontend Architecture Suite', () => {
-  it('1. Verifies Tailwind color config strictly defines Navy, Purple, Brown, and Neutral palettes', async () => {
+describe('Phase 1 Pure Claymorphism Design System & Architecture Suite', () => {
+  it('1. Verifies Tailwind color config defines Warm Tactile Clay palette', async () => {
     const tailwindConfigPath = path.join(frontendRoot, 'tailwind.config.js');
     assert.ok(fs.existsSync(tailwindConfigPath), 'tailwind.config.js must exist');
     const content = fs.readFileSync(tailwindConfigPath, 'utf-8');
 
-    // Navy palette (now Cobalt with backward-compatible alias)
-    assert.ok(content.includes('#17233F'), 'Navy 950 present');
-    assert.ok(content.includes('#243B64'), 'Navy 900 present');
-    assert.ok(content.includes('#356AE6'), 'Navy 800 present');
-    assert.ok(content.includes('#527FEA'), 'Navy 700 present');
-    assert.ok(content.includes('#F0F4FF'), 'Navy 400 present');
-
-    // Purple palette (now Tangerine with backward-compatible alias)
-    assert.ok(content.includes('#2E1912'), 'Purple 950 present');
-    assert.ok(content.includes('#3D1F17'), 'Purple 900 present');
-    assert.ok(content.includes('#F08A4B'), 'Purple 600 present');
-    assert.ok(content.includes('#FFF0E5'), 'Purple 400 present');
-    assert.ok(content.includes('#FFE8D0'), 'Purple 200 present');
-
-    // Warm Brown palette (now Warning/Tangerine with backward-compatible alias)
-    assert.ok(content.includes('#2E1912'), 'Brown 950 present');
-    assert.ok(content.includes('#3D1F17'), 'Brown 900 present');
-    assert.ok(content.includes('#E47738'), 'Brown 800 present');
-    assert.ok(content.includes('#F08A4B'), 'Brown 600 present');
-
-    // Surfaces & Content (Cloud palette)
-    assert.ok(content.includes('#F3F5F8'), 'Surface background present');
-    assert.ok(content.includes('#FFFFFF'), 'Card background present');
-    assert.ok(content.includes('#E1E6EF'), 'Border color present');
-    assert.ok(content.includes('#202938'), 'Content primary present');
-    assert.ok(content.includes('#687386'), 'Content secondary present');
+    assert.ok(content.includes('#F7F5EE'), 'Warm Alabaster Ivory canvas present');
+    assert.ok(content.includes('#FDFBF7'), 'Sculpted Cream Pearl ivory present');
+    assert.ok(content.includes('#B8D4BE'), 'Botanical Sage Clay present');
+    assert.ok(content.includes('#16302B'), 'Deep Forest Charcoal present');
+    assert.ok(content.includes('#E06D53'), 'Warm Terracotta Vermilion present');
+    assert.ok(content.includes('#4A635D'), 'Slate Olive supporting text present');
   });
 
-  it('2. Enforces design system prohibition: No green theme colors allowed', () => {
+  it('2. Enforces prohibition: No neon purple, violet, or electric blue in tailwind.config.js', () => {
     const tailwindConfigPath = path.join(frontendRoot, 'tailwind.config.js');
     const content = fs.readFileSync(tailwindConfigPath, 'utf-8');
-    assert.ok(!content.includes('green'), 'Green theme color must not be declared in tailwind.config.js');
+    assert.ok(!content.includes('#356AE6'), 'Electric blue must not be present');
+    assert.ok(!content.includes('#8B5CF6'), 'Neon purple must not be present');
   });
 
-  it('3. Verifies CSS variables and tokens defined in styles/index.css', () => {
+  it('3. Verifies Claymorphism CSS variables and multi-layered surface classes in styles/index.css', () => {
     const cssPath = path.join(frontendRoot, 'src', 'styles', 'index.css');
     assert.ok(fs.existsSync(cssPath), 'index.css must exist');
     const cssContent = fs.readFileSync(cssPath, 'utf-8');
 
-    assert.ok(cssContent.includes('--color-navy-950'), 'Navy 950 CSS variable declared');
-    assert.ok(cssContent.includes('--color-purple-600'), 'Purple 600 CSS variable declared');
-    assert.ok(cssContent.includes('--color-brown-600'), 'Warm brown CSS variable declared');
-    assert.ok(cssContent.includes('--sidebar-width'), 'Sidebar width CSS variable declared');
+    assert.ok(cssContent.includes('--clay-bg-canvas'), '--clay-bg-canvas variable declared');
+    assert.ok(cssContent.includes('--clay-surface-ivory'), '--clay-surface-ivory variable declared');
+    assert.ok(cssContent.includes('--clay-surface-sage'), '--clay-surface-sage variable declared');
+    assert.ok(cssContent.includes('--clay-surface-forest'), '--clay-surface-forest variable declared');
+    assert.ok(cssContent.includes('--clay-accent-terracotta'), '--clay-accent-terracotta variable declared');
+    assert.ok(cssContent.includes('.clay-surface-ivory'), '.clay-surface-ivory class defined');
+    assert.ok(cssContent.includes('.clay-surface-sage'), '.clay-surface-sage class defined');
+    assert.ok(cssContent.includes('.clay-surface-forest'), '.clay-surface-forest class defined');
+    assert.ok(cssContent.includes('.clay-recessed-ivory'), '.clay-recessed-ivory class defined');
+    assert.ok(cssContent.includes('.clay-recessed-forest'), '.clay-recessed-forest class defined');
+    assert.ok(cssContent.includes('.clay-pill-primary'), '.clay-pill-primary class defined');
+    assert.ok(cssContent.includes('.clay-pill-forest'), '.clay-pill-forest class defined');
     assert.ok(cssContent.includes('skip-nav'), 'Skip-nav accessibility class defined');
   });
 
@@ -96,7 +85,7 @@ describe('Phase 3 Design System & Frontend Architecture Suite', () => {
     assert.ok(content.includes("export { Tabs } from './Tabs';"));
   });
 
-  it('6. Verifies authenticated DashboardLayout and Sidebar layout existence', () => {
+  it('6. Verifies authenticated DashboardLayout and Floating Clay Sidebar existence', () => {
     const layoutDir = path.join(frontendRoot, 'src', 'layouts');
     const sidebarPath = path.join(layoutDir, 'Sidebar.jsx');
     const dashboardLayoutPath = path.join(layoutDir, 'DashboardLayout.jsx');
@@ -112,7 +101,7 @@ describe('Phase 3 Design System & Frontend Architecture Suite', () => {
     assert.ok(sidebarContent.includes('/settings'), 'Sidebar links to /settings');
   });
 
-  it('7. Verifies all Phase 3 required pages exist with valid content', () => {
+  it('7. Verifies all required pages exist with valid content', () => {
     const pagesDir = path.join(frontendRoot, 'src', 'pages');
     const expectedPages = [
       'DashboardPage.jsx',
@@ -124,6 +113,8 @@ describe('Phase 3 Design System & Frontend Architecture Suite', () => {
       'RegisterPage.jsx',
       'NotFoundPage.jsx',
       'HomePage.jsx',
+      'ImageGenerationPage.jsx',
+      'UserInteractionPage.jsx',
     ];
 
     for (const page of expectedPages) {
@@ -153,4 +144,3 @@ describe('Phase 3 Design System & Frontend Architecture Suite', () => {
     assert.ok(indexHtml.includes('<div id="root"></div>'), 'root div present in production index.html');
   });
 });
-

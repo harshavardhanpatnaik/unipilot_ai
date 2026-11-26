@@ -1,5 +1,5 @@
 import AppError from '../utils/AppError.js';
-import { isValidProvider, isValidModelForProvider } from '../constants/llmProviders.js';
+import { isValidProvider, isValidModelForProvider, normalizeModelId } from '../constants/llmProviders.js';
 
 /**
  * Validates request payload for saving or updating an LLM configuration.
@@ -45,7 +45,7 @@ export function validateSaveConfig(req, res, next) {
   }
 
   req.body.providerId = providerId.trim();
-  req.body.selectedModel = selectedModel.trim();
+  req.body.selectedModel = normalizeModelId(req.body.providerId, selectedModel.trim());
 
   next();
 }

@@ -3,121 +3,43 @@
 @tailwind utilities;
 
 :root {
-  /* ── Cobalt Blue – Primary Structure ── */
-  --color-cobalt-950: #17233F;
-  --color-cobalt-900: #243B64;
-  --color-cobalt-800: #2D4A7E;
-  --color-cobalt-700: #356AE6;
-  --color-cobalt-600: #467BEE;
-  --color-cobalt-500: #527FEA;
-  --color-cobalt-400: #8AAAF5;
-  --color-cobalt-300: #DCE8FF;
-  --color-cobalt-200: #E8F0FE;
-  --color-cobalt-100: #F0F4FF;
-  --color-cobalt-50: #F8FAFC;
+  /* ── 100% Pure Claymorphism Tokens ── */
+  --clay-bg-canvas: #F7F5EE;
+  --clay-surface-ivory: #FDFBF7;
+  --clay-surface-ivory-deep: #ECE8DC;
+  --clay-surface-sage: #B8D4BE;
+  --clay-surface-sage-deep: #9BBCA3;
+  --clay-surface-forest: #16302B;
+  --clay-surface-forest-deep: #0D1F1B;
+  --clay-accent-terracotta: #E06D53;
+  --clay-accent-terracotta-deep: #C5543B;
+  --clay-text-primary: #16302B;
+  --clay-text-secondary: #4A635D;
+  --clay-text-inverse: #FDFBF7;
 
-  /* ── Tangerine – Accent Actions ── */
-  --color-tangerine-950: #2E1912;
-  --color-tangerine-900: #3D1F17;
-  --color-tangerine-800: #E47738;
-  --color-tangerine-700: #EA8141;
-  --color-tangerine-600: #F08A4B;
-  --color-tangerine-500: #F59E0B;
-  --color-tangerine-400: #FFF0E5;
-  --color-tangerine-300: #FFE1CC;
-  --color-tangerine-200: #FFE8D0;
-  --color-tangerine-100: #FFF7ED;
-  --color-tangerine-50: #FFFAF0;
+  /* ── Layout & Motion Tokens ── */
+  --sidebar-width: 268px;
+  --sidebar-collapsed-width: 84px;
+  --topbar-height: 68px;
+  --max-content-width: 1280px;
+  --clay-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  /* ── Cloud White – Surfaces ── */
-  --color-cloud-white: #FFFFFF;
-  --color-cloud-offwhite: #F3F5F8;
-  --color-cloud-text: #202938;
-  --color-cloud-text-secondary: #687386;
-  --color-cloud-text-muted: #8993A3;
-  --color-cloud-border: #E1E6EF;
-
-  /* ── Semantic Colors ── */
-  --color-success: #2E8B57;
-  --color-warning: #F08A4B;
-  --color-error: #E47738;
-  --color-info: #356AE6;
-
-  /* ── Backward-compatible aliases ── */
-  --color-navy-950: #17233F;
-  --color-navy-900: #243B64;
-  --color-navy-800: #356AE6;
-  --color-navy-700: #527FEA;
-  --color-navy-600: #DCE8FF;
-  --color-navy-400: #F0F4FF;
-  --color-purple-600: #F08A4B;
-  --color-purple-50: #FFF0E5;
-  --color-brown-800: #E47738;
-  --color-brown-950: #2E1912;
-  --color-brown-600: #F08A4B;
-  --color-brown-400: #FFF0E5;
-
-  /* ── Spacing Scale ── */
-  --space-3xs: 0.125rem;
-  --space-xs: 0.25rem;
-  --space-sm: 0.5rem;
-  --space-md: 1rem;
-  --space-lg: 1.5rem;
-  --space-xl: 2rem;
-  --space-2xl: 3rem;
-  --space-3xl: 4rem;
-
-  /* ── Border Radius ── */
-  --radius-xs: 0.25rem;
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --radius-2xl: 1.5rem;
-  --radius-full: 9999px;
-
-  /* ── Shadows & Elevation ── */
-  --shadow-xs: 0 1px 1px 0 rgba(17, 35, 63, 0.05);
-  --shadow-sm: 0 1px 2px 0 rgba(17, 35, 63, 0.05), 0 1px 1px 0 rgba(17, 35, 63, 0.03);
-  --shadow-md: 0 4px 6px -1px rgba(17, 35, 63, 0.07), 0 2px 4px -2px rgba(17, 35, 63, 0.05);
-  --shadow-lg: 0 10px 15px -3px rgba(17, 35, 63, 0.1), 0 4px 6px -2px rgba(17, 35, 63, 0.05);
-  --shadow-xl: 0 20px 25px -5px rgba(17, 35, 63, 0.1), 0 8px 10px -3px rgba(17, 35, 63, 0.03);
-
-  /* ── Z-index Layers ── */
-  --z-dropdown: 1000;
-  --z-sticky: 1020;
-  --z-fixed: 1030;
-  --z-modal: 1040;
-  --z-popover: 1050;
-  --z-tooltip: 1060;
-
-  /* ── Transitions & Animations ── */
-  --transition-fast: 120ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
-  --duration-fast: 120ms;
-  --duration-standard: 200ms;
-  --duration-slow: 300ms;
-
-  /* ── Layout Dimensions ── */
-  --sidebar-width: 260px;
-  --sidebar-collapsed-width: 64px;
-  --topbar-height: 64px;
-  --max-content-width: 1200px;
-
-  /* ── Focus Ring Colors ── */
-  --focus-ring: #356AE6;
-  --focus-ring-offset: #FFFFFF;
+  /* ── Focus Ring ── */
+  --focus-ring: #E06D53;
+  --focus-ring-offset: #F7F5EE;
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--clay-bg-canvas);
+  }
+
   body {
     margin: 0;
-    font-family: 'Inter', 'Manrope', system-ui, -apple-system, BlinkMacSystemFont,
-      'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans',
-      'Helvetica Neue', sans-serif;
-    background-color: var(--color-cloud-offwhite);
-    color: var(--color-cloud-text);
+    font-family: 'Manrope', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--clay-bg-canvas);
+    color: var(--clay-text-primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     line-height: 1.6;
@@ -125,44 +47,42 @@
   }
 
   h1, h2, h3, h4, .h1, .h2, .h3, .h4 {
-    font-family: 'Manrope', 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Baloo 2', 'Manrope', system-ui, -apple-system, sans-serif;
     font-weight: 700;
-    line-height: 1.3;
-    letter-spacing: -0.01em;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+    color: var(--clay-text-primary);
   }
-
-  h1 { font-size: 1.75rem; }
-  h2 { font-size: 1.5rem; }
-  h3 { font-size: 1.25rem; }
-  h4 { font-size: 1rem; }
 
   code, pre, .technical {
     font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
     font-weight: 500;
   }
 
-  /* ── Focus ring for keyboard accessibility ── */
   *:focus-visible {
-    @apply outline-none ring-2 ring-info ring-offset-2;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(224, 109, 83, 0.42);
   }
 
-  /* ── Minimal scrollbar ── */
   ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
+    width: 7px;
+    height: 7px;
   }
   ::-webkit-scrollbar-track {
     background: transparent;
   }
   ::-webkit-scrollbar-thumb {
-    @apply bg-cobalt-300/40 rounded-full;
+    background: rgba(74, 99, 93, 0.25);
+    border-radius: 9999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-cobalt-300/60;
+    background: rgba(22, 48, 43, 0.45);
   }
 
-  /* ── Reduced motion support ── */
   @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
     *, *::before, *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
@@ -172,16 +92,262 @@
 }
 
 @layer components {
-  /* ── Skip-to-content link (a11y) ── */
   .skip-nav {
     @apply sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50
-           focus:px-4 focus:py-2 focus:bg-info focus:text-white
-           focus:rounded-lg focus:text-sm focus:font-medium;
+           focus:px-4 focus:py-2 focus:bg-clay-terracotta focus:text-clay-ivory
+           focus:rounded-full focus:text-sm focus:font-bold;
   }
 
-  /* ── Focus visible fallback for non-Tailwind browsers ── */
-  .focus-visible:focus-visible {
-    outline: 2px solid var(--color-info);
-    outline-offset: 2px;
+  /* 1. Raised Ivory Clay Card (Primary Content Containers) */
+  .clay-surface-ivory {
+    background: linear-gradient(145deg, #FFFFFF 0%, #EFECE2 100%);
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.75);
+    box-shadow:
+      12px 12px 26px rgba(22, 48, 43, 0.10),
+      -10px -10px 22px rgba(255, 255, 255, 0.95),
+      inset 3px 3px 6px rgba(255, 255, 255, 0.90),
+      inset -4px -4px 8px rgba(22, 48, 43, 0.06);
+    transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 280ms ease;
   }
+
+  .clay-surface-ivory-hover:hover {
+    transform: translateY(-3px) scale(1.008);
+    box-shadow:
+      16px 16px 32px rgba(22, 48, 43, 0.13),
+      -12px -12px 26px rgba(255, 255, 255, 0.98),
+      inset 3px 3px 7px rgba(255, 255, 255, 0.95),
+      inset -4px -4px 9px rgba(22, 48, 43, 0.08);
+  }
+
+  /* 2. Raised Sage Clay Card (Active / Highlighted Panels & Nav Pills) */
+  .clay-surface-sage {
+    background: linear-gradient(145deg, #C6E0CC 0%, #A3C4AA 100%);
+    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow:
+      10px 10px 22px rgba(22, 48, 43, 0.14),
+      -8px -8px 18px rgba(255, 255, 255, 0.85),
+      inset 3px 3px 6px rgba(255, 255, 255, 0.65),
+      inset -3px -3px 7px rgba(22, 48, 43, 0.12);
+    color: #16302B;
+    transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 260ms ease;
+  }
+
+  /* 3. Raised Deep Forest Clay Panel (Structural Anchors & Dark Cards) */
+  .clay-surface-forest {
+    background: linear-gradient(145deg, #1D3D37 0%, #102420 100%);
+    border-radius: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow:
+      14px 14px 28px rgba(13, 31, 27, 0.32),
+      -8px -8px 20px rgba(255, 255, 255, 0.65),
+      inset 2px 2px 5px rgba(255, 255, 255, 0.14),
+      inset -4px -4px 8px rgba(7, 18, 15, 0.55);
+    color: #FDFBF7;
+    transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 280ms ease;
+  }
+
+  /* 4. Debossed / Recessed Clay Well (Inputs, Textareas, Search, Selectors) */
+  .clay-recessed-ivory {
+    background: #ECE8DD;
+    border-radius: 18px;
+    border: 1px solid rgba(22, 48, 43, 0.05);
+    box-shadow:
+      inset 6px 6px 12px rgba(22, 48, 43, 0.13),
+      inset -6px -6px 12px rgba(255, 255, 255, 0.92);
+    color: #16302B;
+    transition: box-shadow 200ms ease, background-color 200ms ease;
+  }
+
+  .clay-recessed-ivory:focus-within,
+  .clay-recessed-ivory:focus {
+    outline: none;
+    box-shadow:
+      inset 6px 6px 12px rgba(22, 48, 43, 0.15),
+      inset -6px -6px 12px rgba(255, 255, 255, 0.95),
+      0 0 0 3px rgba(224, 109, 83, 0.35);
+  }
+
+  /* 5. Dark Recessed Clay Well (AI Assistant Prompt Composer) */
+  .clay-recessed-forest {
+    background: #0C1C18;
+    border-radius: 20px;
+    border: 1px solid rgba(184, 212, 190, 0.12);
+    box-shadow:
+      inset 6px 6px 14px rgba(4, 10, 8, 0.75),
+      inset -4px -4px 10px rgba(34, 68, 61, 0.35);
+    color: #FDFBF7;
+    transition: box-shadow 200ms ease;
+  }
+
+  .clay-recessed-forest:focus-within,
+  .clay-recessed-forest:focus {
+    outline: none;
+    box-shadow:
+      inset 6px 6px 14px rgba(4, 10, 8, 0.8),
+      inset -4px -4px 10px rgba(34, 68, 61, 0.4),
+      0 0 0 3px rgba(224, 109, 83, 0.42);
+  }
+
+  /* 6. Inflated Primary Terracotta Pill Button */
+  .clay-pill-primary {
+    background: linear-gradient(145deg, #EB7B62 0%, #CE5A40 100%);
+    color: #FDFBF7;
+    font-weight: 700;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    box-shadow:
+      8px 8px 18px rgba(206, 90, 64, 0.32),
+      -6px -6px 14px rgba(255, 255, 255, 0.85),
+      inset 2px 2px 5px rgba(255, 255, 255, 0.45),
+      inset -3px -3px 6px rgba(145, 50, 30, 0.35);
+    transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease;
+  }
+
+  .clay-pill-primary:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.025);
+    box-shadow:
+      10px 12px 22px rgba(206, 90, 64, 0.38),
+      -7px -7px 16px rgba(255, 255, 255, 0.92),
+      inset 2px 2px 6px rgba(255, 255, 255, 0.55),
+      inset -3px -3px 6px rgba(145, 50, 30, 0.35);
+  }
+
+  .clay-pill-primary:active:not(:disabled) {
+    transform: translateY(1px) scale(0.96);
+    box-shadow:
+      4px 4px 10px rgba(206, 90, 64, 0.25),
+      -3px -3px 8px rgba(255, 255, 255, 0.7),
+      inset 4px 4px 8px rgba(145, 50, 30, 0.4),
+      inset -2px -2px 5px rgba(255, 255, 255, 0.3);
+  }
+
+  /* 7. Inflated Secondary Forest Pill Button */
+  .clay-pill-forest {
+    background: linear-gradient(145deg, #1E4039 0%, #112622 100%);
+    color: #FDFBF7;
+    font-weight: 600;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow:
+      8px 8px 18px rgba(22, 48, 43, 0.22),
+      -6px -6px 14px rgba(255, 255, 255, 0.85),
+      inset 2px 2px 4px rgba(255, 255, 255, 0.18),
+      inset -3px -3px 6px rgba(7, 17, 15, 0.5);
+    transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease;
+  }
+
+  .clay-pill-forest:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.025);
+  }
+
+  .clay-pill-forest:active:not(:disabled) {
+    transform: translateY(1px) scale(0.96);
+  }
+
+  /* 8. Inflated Ivory Pill Button / Chip */
+  .clay-pill-ivory {
+    background: linear-gradient(145deg, #FFFFFF 0%, #EDEAE0 100%);
+    color: #16302B;
+    font-weight: 600;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow:
+      6px 6px 14px rgba(22, 48, 43, 0.09),
+      -5px -5px 12px rgba(255, 255, 255, 0.92),
+      inset 2px 2px 4px rgba(255, 255, 255, 0.9),
+      inset -2px -2px 5px rgba(22, 48, 43, 0.06);
+    transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease;
+  }
+
+  .clay-pill-ivory:hover:not(:disabled) {
+    transform: translateY(-1.5px) scale(1.02);
+  }
+
+  .clay-pill-ivory:active:not(:disabled) {
+    transform: translateY(1px) scale(0.965);
+  }
+
+  /* 9. Inflated Sage Pill Button / Active Nav Pill */
+  .clay-pill-sage {
+    background: linear-gradient(145deg, #C6E0CC 0%, #A3C4AA 100%);
+    color: #16302B;
+    font-weight: 700;
+    border-radius: 9999px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    box-shadow:
+      7px 7px 15px rgba(22, 48, 43, 0.13),
+      -5px -5px 12px rgba(255, 255, 255, 0.85),
+      inset 2px 2px 5px rgba(255, 255, 255, 0.65),
+      inset -3px -3px 6px rgba(22, 48, 43, 0.12);
+    transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms ease;
+  }
+
+  /* 10. Squircle Icon Holders */
+  .clay-squircle-forest {
+    background: linear-gradient(145deg, #1E4039 0%, #102420 100%);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      6px 6px 14px rgba(13, 31, 27, 0.24),
+      -4px -4px 10px rgba(255, 255, 255, 0.72),
+      inset 2px 2px 4px rgba(255, 255, 255, 0.16),
+      inset -2px -2px 5px rgba(7, 17, 15, 0.45);
+    color: #FDFBF7;
+  }
+
+  .clay-squircle-sage {
+    background: linear-gradient(145deg, #C6E0CC 0%, #A3C4AA 100%);
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow:
+      5px 5px 12px rgba(22, 48, 43, 0.12),
+      -4px -4px 10px rgba(255, 255, 255, 0.85),
+      inset 2px 2px 4px rgba(255, 255, 255, 0.65),
+      inset -2px -2px 4px rgba(22, 48, 43, 0.10);
+    color: #16302B;
+  }
+
+  .clay-squircle-ivory {
+    background: #ECE8DD;
+    border-radius: 14px;
+    border: 1px solid rgba(22, 48, 43, 0.05);
+    box-shadow:
+      inset 3px 3px 7px rgba(22, 48, 43, 0.12),
+      inset -3px -3px 7px rgba(255, 255, 255, 0.90);
+    color: #16302B;
+  }
+
+  /* 11. Bubbly Interactive & Scroll Reveal Animations */
+  .clay-interactive {
+    transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 240ms ease;
+  }
+  .clay-interactive:hover {
+    transform: translateY(-2px) scale(1.015);
+  }
+  .clay-interactive:active {
+    transform: translateY(1px) scale(0.975);
+  }
+
+  @keyframes clayFloatIn {
+    0% {
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .clay-reveal {
+    animation: clayFloatIn 460ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  .clay-stagger-1 { animation-delay: 40ms; }
+  .clay-stagger-2 { animation-delay: 90ms; }
+  .clay-stagger-3 { animation-delay: 140ms; }
+  .clay-stagger-4 { animation-delay: 190ms; }
+  .clay-stagger-5 { animation-delay: 240ms; }
 }

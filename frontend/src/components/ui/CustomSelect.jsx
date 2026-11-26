@@ -56,9 +56,6 @@ export function CustomSelect({
         }
         break;
       case 'Escape':
-        setIsOpen(false);
-        setHighlightedIndex(-1);
-        break;
       case 'Tab':
         setIsOpen(false);
         setHighlightedIndex(-1);
@@ -86,26 +83,27 @@ export function CustomSelect({
         type="button"
         disabled={disabled}
         onClick={() => !disabled && setIsOpen(!isOpen)}
-        className="w-full bg-cloud-offwhite/70 border border-cloud-border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-cobalt-950 focus:outline-none focus:ring-2 focus:ring-tangerine-500 focus:bg-white transition font-inter flex items-center justify-between disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full clay-recessed-ivory px-4 py-2.5 text-xs sm:text-sm font-bold text-clay-forest flex items-center justify-between disabled:opacity-50 disabled:cursor-not-allowed"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
         aria-label={ariaLabel}
       >
         <span className="flex items-center gap-2 min-w-0">
-          {selectedOption.name && (
+          {selectedOption.name ? (
             <>
               <span className="truncate">{selectedOption.name}</span>
               {selectedOption.tag && (
-                <span className="text-tangerine-500 text-xs font-medium whitespace-nowrap">({selectedOption.tag})</span>
+                <span className="text-clay-terracotta text-xs font-bold whitespace-nowrap">
+                  ({selectedOption.tag})
+                </span>
               )}
             </>
-          )}
-          {!selectedOption.name && (
-            <span className="text-slate-400">{placeholder}</span>
+          ) : (
+            <span className="text-clay-olive/75 font-medium">{placeholder}</span>
           )}
         </span>
         <ChevronDown
-          className={`w-3 h-3 text-slate-500 transition-transform flex-shrink-0 ml-2 ${isOpen ? 'rotate-180' : ''}`}
+          className={`w-4 h-4 text-clay-olive transition-transform flex-shrink-0 ml-2 ${isOpen ? 'rotate-180' : ''}`}
           aria-hidden="true"
         />
       </button>
@@ -115,7 +113,7 @@ export function CustomSelect({
           ref={optionsRef}
           role="listbox"
           aria-label={ariaLabel}
-          className="absolute z-50 mt-1.5 w-full max-h-60 overflow-auto bg-white border border-cloud-border rounded-xl shadow-lg py-1.5"
+          className="absolute z-50 mt-2 w-full max-h-60 overflow-auto clay-surface-ivory p-1.5"
         >
           {options.map((option, index) => (
             <li
@@ -125,18 +123,20 @@ export function CustomSelect({
               data-highlighted={index === highlightedIndex}
               onClick={() => handleOptionClick(option.id)}
               onMouseEnter={() => setHighlightedIndex(index)}
-              className={`px-3.5 py-2.5 text-xs sm:text-sm font-semibold font-inter cursor-pointer transition-colors ${
+              className={`px-3.5 py-2.5 text-xs sm:text-sm font-semibold rounded-2xl cursor-pointer transition-all ${
                 option.id === value
-                  ? 'bg-tangerine-50 text-tangerine-600'
+                  ? 'clay-pill-sage text-clay-forest font-bold'
                   : index === highlightedIndex
-                  ? 'bg-slate-50 text-cobalt-950'
-                  : 'text-cobalt-950 hover:bg-slate-50'
+                  ? 'bg-clay-ivoryDeep/80 text-clay-forest'
+                  : 'text-clay-forest hover:bg-clay-ivoryDeep/60'
               }`}
             >
               <div className="flex items-center gap-2">
                 <span className="truncate">{option.name}</span>
                 {option.tag && (
-                  <span className="text-tangerine-500 text-xs font-medium whitespace-nowrap">({option.tag})</span>
+                  <span className="text-clay-terracotta text-xs font-bold whitespace-nowrap">
+                    ({option.tag})
+                  </span>
                 )}
               </div>
             </li>

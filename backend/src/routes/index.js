@@ -10,6 +10,7 @@ import examRescueRoutes from './examRescue.routes.js';
 import learningSessionRoutes from './learningSession.routes.js';
 import conversationRoutes from './conversation.routes.js';
 import imageJobRoutes from './imageJob.routes.js';
+import imagePreferencesRoutes from './imagePreferences.routes.js';
 import googleFlowRoutes from './googleFlow.routes.js';
 import testOwnershipRoutes from './testOwnership.routes.js';
 
@@ -44,6 +45,9 @@ apiRouter.use('/conversations', conversationRoutes);
 
 // Browser Automation & Image Generation routes mounted at /api/v1/image-jobs
 apiRouter.use('/image-jobs', imageJobRoutes);
+
+// Image Style Instructions & Feedback Learning routes mounted at /api/v1/images
+apiRouter.use('/images', imagePreferencesRoutes);
 
 // Google Flow Authentication & Session routes mounted at /api/v1/google-flow
 apiRouter.use('/google-flow', googleFlowRoutes);

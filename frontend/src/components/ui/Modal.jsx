@@ -2,7 +2,7 @@ import React, { useEffect, useCallback } from 'react';
 import { X } from 'lucide-react';
 
 /**
- * Accessible modal dialog with backdrop, keyboard dismiss, and scroll lock.
+ * Accessible Claymorphism modal dialog with backdrop, keyboard dismiss, and scroll lock.
  */
 export function Modal({ isOpen, onClose, title, children, footer, size = 'md' }) {
   const sizeClasses = {
@@ -40,36 +40,36 @@ export function Modal({ isOpen, onClose, title, children, footer, size = 'md' })
     >
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-navy-950/50 transition-opacity"
+        className="fixed inset-0 bg-clay-forestDeep/45 backdrop-blur-sm transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Panel */}
+      {/* Clay Panel */}
       <div
-        className={`relative bg-white rounded-xl border border-surface-border shadow-md
-          w-full ${sizeClasses[size]} max-h-[85vh] flex flex-col`}
+        className={`relative clay-surface-ivory clay-reveal
+          w-full ${sizeClasses[size]} max-h-[85vh] flex flex-col overflow-hidden`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-surface-border">
-          <h2 id="modal-title" className="text-base font-semibold text-navy-950">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-clay-forest/10">
+          <h2 id="modal-title" className="text-lg font-bold text-clay-forest">
             {title}
           </h2>
           <button
             onClick={onClose}
-            className="p-1 text-navy-400 hover:text-navy-900 rounded-lg hover:bg-surface-bg transition"
+            className="w-9 h-9 rounded-full clay-pill-ivory flex items-center justify-center text-clay-olive hover:text-clay-forest"
             aria-label="Close dialog"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="px-6 py-4 overflow-y-auto flex-1">{children}</div>
+        <div className="px-6 py-5 overflow-y-auto flex-1">{children}</div>
 
         {/* Footer */}
         {footer && (
-          <div className="px-6 py-4 border-t border-surface-border flex items-center justify-end gap-3">
+          <div className="px-6 py-4 border-t border-clay-forest/10 flex items-center justify-end gap-3 bg-clay-ivoryDeep/40">
             {footer}
           </div>
         )}
@@ -79,4 +79,3 @@ export function Modal({ isOpen, onClose, title, children, footer, size = 'md' })
 }
 
 export default Modal;
-

@@ -12,6 +12,9 @@ router.get('/providers/:providerId/models', llmController.getProviderModels);
 // All subsequent BYOK routes require student authentication
 router.use(authenticate);
 
+// Live provider model discovery (uses student's saved key when required)
+router.get('/providers/:providerId/live-models', llmController.getLiveProviderModels);
+
 // Student configuration routes
 router.get('/config', llmController.getUserConfigs);
 router.post('/config', validateSaveConfig, llmController.saveConfig);

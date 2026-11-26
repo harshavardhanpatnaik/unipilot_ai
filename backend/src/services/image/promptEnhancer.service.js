@@ -2,35 +2,24 @@ import { createChatModel } from '../../ai/llm/llmFactory.js';
 import { HumanMessage, SystemMessage } from '@langchain/core/messages';
 import { IMAGE_ENHANCEMENT_PROMPT } from '../../ai/prompts/promptTemplates.js';
 import { extractJsonFromText, validateEnhancedPrompt } from '../../ai/parsers/structuredParser.js';
+import User from '../../models/user.model.js';
 import logger from '../../utils/logger.js';
 
 /**
- * Image Prompt Enhancement Service
+ * Image Prompt Enhancement & Context-Aware Polishing Service
  *
- * Implements Phase 2 Task 3:
- * Transforms concise or simple user visual requests into rich, descriptive prompts
- * optimized for high-end text-to-image models (Google Flow / ImageFX / Imagen).
- *
- * Grounding & Fidelity Rules:
- * - Faithfully preserves the student's core subject and conceptual intent.
- * - Enriches lighting, environment, composition, textures, depth, and color palette.
- * - Never adds arbitrary text, watermark keywords, or unrelated objects.
- */
-
-/**
- * Enhances a user image prompt using the student's BYOK LLM.
- *
- * @param {string} userPrompt - Original user visual prompt
- * @param {string} [context=''] - Relevant academic or conversation context (lecture notes or previous visual subject)
- * @param {string|import('mongoose').Types.ObjectId} [userId=null] - Authenticated student ID
- * @param {object} [options={}] - Options (e.g. injectedModel for testing)
- * @returns {Promise<{ originalPrompt: string, enhancedPrompt: string, provider: string, model: string, style: string, aspectRatio: string }>}
+ * Combines:
+ * - Raw user visual request
+ * - Recent conversation messages (last 6 messages for topic resolution)
+ * - Persistent per-user imageInstructions (learned style preferences)
  */
 export async function enhanceImagePrompt(userPrompt, context = '', userId = null, options = {}) {
   if (!userPrompt || typeof userPrompt !== 'string' || !userPrompt.trim()) {
     return {
       originalPrompt: '',
       enhancedPrompt: '',
+      polishedPrompt: '',
+      appliedInstructions: '',
       provider: 'none',
       model: 'none',
       style: 'cinematic',
@@ -40,20 +29,48 @@ export async function enhanceImagePrompt(userPrompt, context = '', userId = null
 
   const cleanPrompt = userPrompt.trim();
 
-  // If a model is available (BYOK or injected), execute LLM prompt enhancement
+  // Resolve persistent user imageInstructions if not explicitly supplied
+  let imageInstructions = typeof options.imageInstructions === 'string' ? options.imageInstructions.trim() : '';
+  if (!imageInstructions && userId && options.imageInstructions === undefined) {
+    try {
+      const userDoc = await User.findById(userId).select('imageInstructions');
+      imageInstructions = userDoc?.imageInstructions?.trim() || '';
+    } catch {
+      // Non-fatal
+    }
+  }
+
+  // Format recent conversation context (last 6 messages)
+  let recentContextText = '';
+  if (Array.isArray(options.recentMessages) && options.recentMessages.length > 0) {
+    recentContextText = options.recentMessages
+      .slice(-6)
+      .map((m) => `${m.role === 'user' ? 'Student' : 'Assistant'}: ${(m.content || '').slice(0, 220)}`)
+      .join('\n');
+  }
+
+  const combinedContext = [
+    context ? `Academic Grounding:\n${context.slice(0, 800)}` : '',
+    recentContextText ? `Recent Conversation Topic:\n${recentContextText}` : '',
+    imageInstructions ? `Saved User Image Style Instructions (MUST APPLY):\n${imageInstructions}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+
+  // Execute LLM two-stage prompt polishing if a model is available
   try {
     const model =
       options.injectedModel ||
-      (userId ? await createChatModel(userId, { temperature: 0.6, timeoutMs: 25000 }) : null);
+      (userId ? await createChatModel(userId, { temperature: 0.5, timeoutMs: 25000 }) : null);
 
     if (model) {
       const formattedPrompt = IMAGE_ENHANCEMENT_PROMPT
         .replace('{userPrompt}', cleanPrompt)
-        .replace('{context}', context ? context.slice(0, 1000) : 'None provided.');
+        .replace('{context}', combinedContext || 'None provided.');
 
       const messages = [
         new SystemMessage(
-          'You are a professional visual prompt engineer for academic and technical generative imagery. Output strictly valid JSON with no markdown formatting.'
+          'You are an expert visual Prompt Polisher for an academic AI Image Studio. Combine the student\'s raw request, the recent conversation topic (if the request says "this" or is brief), and the student\'s saved Image Style Instructions into a crisp, detailed, high-clarity image prompt. Choose a smart aspectRatio ("16:9" for diagrams/landscapes, "1:1" for icons/concepts, "3:4" for infographics) unless specified. Output strictly valid JSON with no markdown formatting.'
         ),
         new HumanMessage(formattedPrompt),
       ];
@@ -65,6 +82,8 @@ export async function enhanceImagePrompt(userPrompt, context = '', userId = null
       const validated = validateEnhancedPrompt(parsed);
 
       validated.originalPrompt = cleanPrompt;
+      validated.polishedPrompt = validated.enhancedPrompt;
+      validated.appliedInstructions = imageInstructions;
       validated.provider = model.providerId || model.provider || 'byok';
       validated.model = model.selectedModel || model.modelName || 'active_model';
 
@@ -75,52 +94,71 @@ export async function enhanceImagePrompt(userPrompt, context = '', userId = null
   }
 
   // Fallback: Rule-based visual prompt enhancement
-  const ruleEnhanced = generateRuleBasedEnhancement(cleanPrompt, context);
+  const ruleEnhanced = generateRuleBasedEnhancement(cleanPrompt, combinedContext, imageInstructions);
 
   return {
     originalPrompt: cleanPrompt,
     enhancedPrompt: ruleEnhanced.enhancedPrompt,
+    polishedPrompt: ruleEnhanced.enhancedPrompt,
+    appliedInstructions: imageInstructions,
     provider: 'rule_based_fallback',
     model: 'heuristic',
     style: ruleEnhanced.style,
-    aspectRatio: '16:9',
+    aspectRatio: ruleEnhanced.aspectRatio,
   };
 }
 
-/**
- * Deterministic rule-based prompt enhancer when LLM inference is unavailable.
- * Ensures the enhanced prompt is descriptive, aesthetic, and faithful to original intent.
- */
-function generateRuleBasedEnhancement(prompt, context = '') {
-  const isDiagram = /diagram|flowchart|architecture|system|structure|schematic/i.test(prompt);
+function generateRuleBasedEnhancement(prompt, context = '', imageInstructions = '') {
+  const isDiagram = /diagram|flowchart|architecture|system|structure|schematic|function/i.test(prompt);
+  const isInfographic = /infographic|poster|timeline|summary\s+chart/i.test(prompt);
+  const isIcon = /icon|badge|logo|emblem/i.test(prompt);
   const isNature = /nature|forest|ocean|space|planet|water\s+cycle|ecosystem|cell/i.test(prompt);
   const isCity = /city|metropolis|urban|building|skyline|futuristic/i.test(prompt);
 
   let style = 'cinematic';
+  let aspectRatio = '16:9';
   let details = '';
 
-  if (isDiagram) {
+  if (isInfographic) {
+    style = 'infographic';
+    aspectRatio = '3:4';
+    details = 'Clean vertical academic infographic with clear visual hierarchy, crisp section dividers, and legible typography.';
+  } else if (isIcon) {
+    style = 'minimal_icon';
+    aspectRatio = '1:1';
+    details = 'Centered minimalist 3D/vector academic icon with soft studio lighting and clean silhouette.';
+  } else if (isDiagram) {
     style = 'technical_illustration';
+    aspectRatio = '16:9';
     details =
-      'Crisp technical diagram with clean directional connectors, labeled modular components, balanced isometric perspective, refined academic schematic styling, clear hierarchy, high visual fidelity, soft ambient lighting on a deep neutral slate background.';
+      'Crisp technical diagram with clean directional connectors, labeled modular components, clear hierarchy, high visual fidelity, soft ambient lighting.';
   } else if (isNature) {
     style = 'photorealistic';
     details =
-      'Highly detailed realistic composition with authentic organic textures, soft golden atmospheric lighting, depth of field, vivid natural color harmonies, and intricate structural clarity.';
+      'Highly detailed realistic composition with authentic organic textures, soft golden atmospheric lighting, depth of field, and structural clarity.';
   } else if (isCity) {
     style = 'cinematic';
     details =
-      'Wide-angle cinematic perspective with soaring architectural geometry, atmospheric depth, balanced volumetric lighting, nuanced reflections, and intricate environmental surface details.';
+      'Wide-angle cinematic perspective with soaring architectural geometry, atmospheric depth, and balanced volumetric lighting.';
   } else {
     details =
-      'Carefully composed visual depiction with balanced focal hierarchy, authentic materials, natural lighting gradients, crisp textural resolution, and harmonious color composition.';
+      'Carefully composed visual depiction with balanced focal hierarchy, authentic materials, natural lighting gradients, and harmonious color composition.';
   }
 
-  const enhanced = `${prompt.replace(/^(?:generate|create|draw|make|show)\s+(?:an?\s+)?(?:image|picture|diagram|wallpaper|illustration)\s+(?:of|for)?/i, '').trim() || prompt}, ${details}`;
+  const baseSubject =
+    prompt
+      .replace(/^(?:generate|create|draw|make|show)\s+(?:an?\s+)?(?:image|picture|diagram|wallpaper|illustration)\s+(?:of|for)?/i, '')
+      .trim() || prompt;
+
+  const parts = [baseSubject, details];
+  if (imageInstructions) {
+    parts.push(`Style preferences: ${imageInstructions}`);
+  }
 
   return {
-    enhancedPrompt: enhanced,
+    enhancedPrompt: parts.join('. '),
     style,
+    aspectRatio,
   };
 }
 

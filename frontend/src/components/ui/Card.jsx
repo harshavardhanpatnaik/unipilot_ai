@@ -7,18 +7,30 @@ const paddings = {
   lg: 'p-8',
 };
 
+const surfaces = {
+  ivory: 'clay-surface-ivory',
+  sage: 'clay-surface-sage',
+  forest: 'clay-surface-forest',
+};
+
 /**
- * Card container — cloud white surface with border and optional padding.
- * Includes hover lift and smooth transitions.
+ * Tactile Claymorphism Card container with dual outer & inner shadows.
  */
-export function Card({ children, padding = 'md', className = '', hoverable = false, ...props }) {
+export function Card({
+  children,
+  padding = 'md',
+  surface = 'ivory',
+  className = '',
+  hoverable = false,
+  ...props
+}) {
+  const surfaceClass = surfaces[surface] || surfaces.ivory;
+
   return (
     <div
       className={`
-        bg-cloud-white rounded-xl border border-cloud-border shadow-sm
-        transition-all duration-200 ease-in-out
-        focus:outline-none focus:ring-2 focus:ring-info focus:ring-offset-2
-        ${hoverable ? 'hover:shadow-lg hover:-translate-y-1 focus:ring-cobalt-800' : ''}
+        ${surfaceClass}
+        ${hoverable ? 'clay-surface-ivory-hover cursor-pointer' : ''}
         ${paddings[padding]} ${className}
       `}
       {...props}
@@ -31,19 +43,19 @@ export function Card({ children, padding = 'md', className = '', hoverable = fal
 /** Semantic header section inside a Card. */
 export function CardHeader({ children, className = '' }) {
   return (
-    <div className={`pb-4 border-b border-cloud-border ${className}`}>
+    <div className={`pb-4 border-b border-clay-forest/10 ${className}`}>
       {children}
     </div>
   );
 }
 
-/** Title row with optional leading icon badge. */
+/** Title row with optional leading squircle icon badge. */
 export function CardTitle({ children, icon: Icon, className = '' }) {
   return (
-    <div className={`flex items-center gap-3 ${className}`}>
+    <div className={`flex items-center gap-3.5 ${className}`}>
       {Icon && (
-        <div className="w-10 h-10 rounded-lg bg-cobalt-900 flex items-center justify-center text-white flex-shrink-0">
-          <Icon className="w-5 h-5 text-tangerine-400" />
+        <div className="w-11 h-11 clay-squircle-forest flex items-center justify-center flex-shrink-0">
+          <Icon className="w-5 h-5 text-clay-sage" />
         </div>
       )}
       <div className="min-w-0 flex-1">{children}</div>

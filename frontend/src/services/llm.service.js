@@ -27,6 +27,14 @@ export async function getProviderModels(providerId) {
 }
 
 /**
+ * Fetches live available models for a specific provider from its /models endpoint.
+ */
+export async function getLiveProviderModels(providerId) {
+  const response = await apiClient.get(`/llm/providers/${encodeURIComponent(providerId)}/live-models`);
+  return response.data || { providerId, models: [], live: false, message: '' };
+}
+
+/**
  * Retrieves the authenticated student's configured LLM providers and active model.
  */
 export async function getUserConfigs() {
@@ -79,6 +87,7 @@ export async function testConnection({ providerId, selectedModel, apiKey = null 
 export default {
   getSupportedProviders,
   getProviderModels,
+  getLiveProviderModels,
   getUserConfigs,
   saveUserConfig,
   deleteUserConfig,

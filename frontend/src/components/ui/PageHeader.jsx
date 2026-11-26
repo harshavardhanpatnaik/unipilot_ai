@@ -2,49 +2,55 @@ import React from 'react';
 import { Badge } from './Badge';
 
 /**
- * PageHeader - Premium academic page header.
- * Provides consistent visual hierarchy across all pages.
+ * PageHeader - Tactile Claymorphism page header with squircle icon well and optional action cluster.
  */
 export function PageHeader({
   title,
   subtitle,
   icon: Icon,
   badge,
-  badgeVariant = 'navy',
+  badgeVariant = 'sage',
   action,
   actionLabel,
   onAction,
   className = '',
 }) {
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-4">
+    <div className={`clay-surface-ivory p-5 sm:p-6 clay-reveal ${className}`}>
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        <div className="flex items-center gap-4 min-w-0">
           {Icon && (
-            <div className="w-12 h-12 rounded-xl bg-cobalt-900 flex items-center justify-center text-white flex-shrink-0">
-              <Icon className="w-6 h-6" />
+            <div className="w-13 h-13 p-3 clay-squircle-forest flex items-center justify-center flex-shrink-0">
+              <Icon className="w-6 h-6 text-clay-sage" />
             </div>
           )}
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold text-cobalt-950 leading-none">{title}</h1>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-clay-forest leading-tight truncate">
+                {title}
+              </h1>
               {badge && <Badge variant={badgeVariant}>{badge}</Badge>}
             </div>
             {subtitle && (
-              <p className="text-sm text-content-secondary mt-1">
+              <p className="text-xs sm:text-sm text-clay-olive mt-1">
                 {subtitle}
               </p>
             )}
           </div>
         </div>
 
-        {actionLabel && onAction && (
-          <button
-            onClick={onAction}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-tangerine-600 border border-transparent rounded-lg hover:bg-tangerine-800 focus:ring-2 focus:ring-tangerine-600 focus:ring-offset-2 transition-colors"
-          >
-            {actionLabel}
-          </button>
+        {(action || (actionLabel && onAction)) && (
+          <div className="flex flex-wrap items-center gap-2.5 flex-shrink-0">
+            {action}
+            {actionLabel && onAction && (
+              <button
+                onClick={onAction}
+                className="clay-pill-primary px-5 py-2.5 text-sm inline-flex items-center gap-2"
+              >
+                {actionLabel}
+              </button>
+            )}
+          </div>
         )}
       </div>
     </div>

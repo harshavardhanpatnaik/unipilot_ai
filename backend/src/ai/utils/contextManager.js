@@ -6,14 +6,19 @@
 // Approximate characters per token for English academic prose
 const CHARS_PER_TOKEN = 4;
 
-// Default context window limits per model family
+// Default context window limits per model family (Nov 2026 Free-Tier Edition)
 const MODEL_CONTEXT_LIMITS = Object.freeze({
-  'gemini-1.5-flash': 1000000,
-  'gemini-1.5-pro': 2000000,
-  'gemini-2.0-flash-exp': 1000000,
+  'gemini-3.8-flash': 1000000,
+  'gemini-3.6-flash': 1000000,
+  'gemini-3.5-flash-lite': 1000000,
+  'gemma-4-27b-it': 128000,
   'llama-3.3-70b-versatile': 128000,
   'llama-3.1-8b-instant': 128000,
-  'mixtral-8x7b-32768': 32000,
+  'meta-llama/llama-4-scout-17b-16e-instruct': 128000,
+  'google/gemma-4-26b-a4b-it:free': 128000,
+  'nvidia/nemotron-3.5-super-vl:free': 1000000,
+  'nvidia/nemotron-3.5-lightning:free': 128000,
+  'inclusionai/ling-3.2-flash:free': 128000,
   'gpt-4o-mini': 128000,
   'gpt-4o': 128000,
   'claude-3-5-sonnet-20241022': 200000,

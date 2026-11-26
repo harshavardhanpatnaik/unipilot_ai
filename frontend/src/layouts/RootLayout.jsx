@@ -4,15 +4,17 @@ import Navbar from '../components/common/Navbar';
 
 export function RootLayout() {
   return (
-    <div className="min-h-screen flex flex-col bg-cloud-offWhite text-content-primary">
+    <div className="min-h-screen flex flex-col bg-clay-canvas text-clay-forest">
       <Navbar />
       <main className="flex-1">
         <Outlet />
       </main>
-      <footer className="bg-cloud-white border-t border-cloud-border py-4 text-center text-xs text-content-secondary">
+      <footer className="py-5 text-center text-xs text-clay-olive">
         <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>&copy; {new Date().getFullYear()} UniPilot AI. Academic Assistant Platform.</span>
-          <span className="text-cobalt-700 font-mono text-[11px]">Foundation Architecture Active</span>
+          <span className="font-medium">&copy; {new Date().getFullYear()} UniPilot AI. Tactile Academic Assistant Platform.</span>
+          <span className="clay-pill-sage px-3 py-1 font-mono text-[11px] font-bold">
+            Claymorphism v5 Active
+          </span>
         </div>
       </footer>
     </div>
@@ -20,4 +22,3 @@ export function RootLayout() {
 }
 
 export default RootLayout;
-

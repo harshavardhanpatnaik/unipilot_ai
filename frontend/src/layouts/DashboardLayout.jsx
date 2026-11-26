@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Outlet, useLocation,NavLink } from 'react-router-dom';
-import { Menu, Home, ChevronRight } from 'lucide-react';
-import Sidebar from './Sidebar';
+import { Outlet, useLocation, NavLink, useNavigate } from 'react-router-dom';
+import { Menu, ChevronRight, Search, Sparkles, Wand2, Settings } from 'lucide-react';
+import Sidebar, { navItems } from './Sidebar';
 
 const routeLabels = {
   '/dashboard': 'Dashboard',
@@ -14,31 +14,30 @@ const routeLabels = {
 };
 
 /**
- * Layout shell for authenticated dashboard views.
- * Cobalt Blue × Tangerine × Cloud White design system.
+ * Floating Claymorphism Layout shell for authenticated dashboard views.
  */
 export function DashboardLayout() {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [quickQuery, setQuickQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
-  // Build breadcrumbs from current path
   const getBreadcrumbs = () => {
     const path = location.pathname;
     const segments = path.split('/').filter(Boolean);
 
     if (segments.length === 0 || path === '/dashboard') {
-      return [{ name: 'Dashboard', to: '/dashboard' }];
+      return [{ name: 'Dashboard', to: '/dashboard', isCurrent: true }];
     }
 
-    const breadcrumbs = [{ name: 'Home', to: '/dashboard' }];
+    const breadcrumbs = [{ name: 'Home', to: '/dashboard', isCurrent: false }];
     let currentPath = '';
 
     segments.forEach((segment, index) => {
       const decoded = decodeURIComponent(segment.replace(/-/g, ' '));
       currentPath += `/${segment}`;
-
-      // Find matching label
       const label = Object.entries(routeLabels).find(([to]) => to === currentPath)?.[1] || decoded;
 
       breadcrumbs.push({
@@ -53,16 +52,27 @@ export function DashboardLayout() {
 
   const breadcrumbs = getBreadcrumbs();
 
+  const filteredRoutes = quickQuery.trim()
+    ? navItems.filter((item) =>
+        item.label.toLowerCase().includes(quickQuery.trim().toLowerCase())
+      )
+    : [];
+
+  const handleQuickJump = (e) => {
+    e.preventDefault();
+    if (filteredRoutes.length > 0) {
+      navigate(filteredRoutes[0].to);
+      setQuickQuery('');
+      setSearchFocused(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-cloud-offwhite flex">
-      {/* Skip-to-content accessibility link */}
-      <a href="#main-content" className="sr-only focus:not:sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50
-            focus:px-4 focus:py-2 focus:bg-info focus:text-white
-            focus:rounded-lg focus:text-sm focus:font-medium">
+    <div className="min-h-screen bg-clay-canvas flex">
+      <a href="#main-content" className="skip-nav">
         Skip to main content
       </a>
 
-      {/* Sidebar navigation */}
       <Sidebar
         collapsed={collapsed}
         onToggle={() => setCollapsed(!collapsed)}
@@ -70,56 +80,120 @@ export function DashboardLayout() {
         onMobileClose={() => setMobileOpen(false)}
       />
 
-      {/* Content wrapper */}
+      {/* Content wrapper offset for floating rail */}
       <div
-        className={`flex-1 flex flex-col min-w-0 transition-all duration-200
-          ${collapsed ? 'md:ml-16' : 'md:ml-64'}`}
+        className={`flex-1 flex flex-col min-w-0 transition-all duration-300
+          ${collapsed ? 'md:ml-[108px]' : 'md:ml-[296px]'}`}
       >
-        {/* Top bar with breadcrumbs */}
-        <header className="h-16 bg-cloud-white border-b border-cloud-border flex items-center px-4 sm:px-6 sticky top-0 z-30">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={() => setMobileOpen(true)}
-              className="p-2 text-cobalt-700 hover:text-cobalt-950 rounded-lg hover:bg-cloud-offwhite transition-colors focus-visible:ring-2 focus-visible:ring-tangerine-600 focus-visible:ring-offset-2 md:hidden"
-              aria-label="Open sidebar"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-          </div>
+        {/* Contextual Floating Top Header Bar */}
+        <header className="sticky top-3 z-30 mx-4 sm:mx-6 mt-3">
+          <div className="clay-surface-ivory rounded-full px-4 sm:px-5 py-2.5 flex items-center justify-between gap-3">
+            {/* Left: Mobile Menu + Breadcrumb Pills */}
+            <div className="flex items-center gap-2.5 min-w-0">
+              <button
+                onClick={() => setMobileOpen(true)}
+                className="w-9 h-9 rounded-full clay-pill-ivory flex items-center justify-center text-clay-forest md:hidden flex-shrink-0"
+                aria-label="Open sidebar"
+              >
+                <Menu className="w-4 h-4" />
+              </button>
 
-          {/* Breadcrumbs */}
-          <nav className="flex-1 flex items-center gap-2 text-sm overflow-hidden">
-            {breadcrumbs.map((crumb, index, arr) => (
-              <React.Fragment key={crumb.to}>
-                {index > 0 && (
-                  <ChevronRight className="w-3 h-3 text-cobalt-400 flex-shrink-0" />
-                )}
-                {crumb.isCurrent ? (
-                  <span className="text-cobalt-600 font-medium truncate">
-                    {crumb.name}
-                  </span>
-                ) : (
-                  <NavLink
-                    to={crumb.to}
-                    className="text-cobalt-500 hover:text-cobalt-950 hover:bg-cloud-offwhite px-1.5 py-0.5 rounded transition-colors truncate"
-                  >
-                    {crumb.name}
-                  </NavLink>
-                )}
-              </React.Fragment>
-            ))}
-          </nav>
+              <nav className="flex items-center gap-1.5 text-xs sm:text-sm overflow-hidden" aria-label="Breadcrumb">
+                {breadcrumbs.map((crumb, index) => (
+                  <React.Fragment key={crumb.to}>
+                    {index > 0 && (
+                      <ChevronRight className="w-3.5 h-3.5 text-clay-olive/70 flex-shrink-0" />
+                    )}
+                    {crumb.isCurrent ? (
+                      <span className="clay-pill-sage px-3 py-1 text-xs font-bold text-clay-forest truncate">
+                        {crumb.name}
+                      </span>
+                    ) : (
+                      <NavLink
+                        to={crumb.to}
+                        className="px-2.5 py-1 rounded-full text-xs font-semibold text-clay-olive hover:text-clay-forest hover:bg-clay-ivoryDeep/60 transition-colors truncate"
+                      >
+                        {crumb.name}
+                      </NavLink>
+                    )}
+                  </React.Fragment>
+                ))}
+              </nav>
+            </div>
 
-          {/* Status indicator */}
-          <div className="flex items-center gap-3">
-            <span className="inline-flex items-center px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-wider rounded bg-tangerine-100 text-tangerine-800">
-              Academic AI Suite
-            </span>
+            {/* Center: Recessed Clay Quick-Search / Command Pill */}
+            <form onSubmit={handleQuickJump} className="hidden lg:block relative w-72">
+              <div className="clay-recessed-ivory rounded-full px-3.5 py-1.5 flex items-center gap-2">
+                <Search className="w-3.5 h-3.5 text-clay-olive flex-shrink-0" />
+                <input
+                  type="text"
+                  value={quickQuery}
+                  onChange={(e) => setQuickQuery(e.target.value)}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setTimeout(() => setSearchFocused(false), 150)}
+                  placeholder="Jump to workspace..."
+                  aria-label="Quick workspace jump"
+                  className="bg-transparent w-full text-xs font-medium text-clay-forest placeholder-clay-olive/70 focus:outline-none"
+                />
+              </div>
+              {searchFocused && filteredRoutes.length > 0 && (
+                <div className="absolute left-0 right-0 mt-2 clay-surface-ivory p-1.5 z-50">
+                  {filteredRoutes.map((route) => {
+                    const Icon = route.icon;
+                    return (
+                      <button
+                        key={route.to}
+                        type="button"
+                        onMouseDown={() => {
+                          navigate(route.to);
+                          setQuickQuery('');
+                        }}
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-2xl text-xs font-bold text-clay-forest hover:bg-clay-sage/50 transition-colors text-left"
+                      >
+                        <Icon className="w-3.5 h-3.5 text-clay-terracotta" />
+                        <span>{route.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </form>
+
+            {/* Right: Quick-action circular clay buttons */}
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button
+                type="button"
+                onClick={() => navigate('/user-interaction')}
+                className="w-9 h-9 rounded-full clay-pill-ivory flex items-center justify-center text-clay-forest"
+                title="AI Academic Assistant"
+                aria-label="Open AI Academic Assistant"
+              >
+                <Sparkles className="w-4 h-4 text-clay-terracotta" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/image-generation')}
+                className="w-9 h-9 rounded-full clay-pill-ivory hidden sm:flex items-center justify-center text-clay-forest"
+                title="Image Studio"
+                aria-label="Open Image Studio"
+              >
+                <Wand2 className="w-4 h-4 text-clay-forest" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/settings')}
+                className="w-9 h-9 rounded-full clay-pill-ivory flex items-center justify-center text-clay-olive hover:text-clay-forest"
+                title="Settings"
+                aria-label="Open Settings"
+              >
+                <Settings className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </header>
 
-        {/* Scrollable page content */}
-        <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-8">
+        {/* Scrollable page content (extra bottom padding on mobile for floating dock) */}
+        <main id="main-content" className="flex-1 p-4 sm:p-6 lg:p-7 pb-24 md:pb-8">
           <Outlet />
         </main>
       </div>

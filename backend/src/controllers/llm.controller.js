@@ -48,6 +48,27 @@ export async function getProviderModels(req, res, next) {
 }
 
 /**
+ * GET /api/v1/llm/providers/:providerId/live-models
+ * Queries the provider's live /models endpoint using the student's saved key (when required),
+ * filtering for active free-tier chat models.
+ */
+export async function getLiveProviderModels(req, res, next) {
+  try {
+    const userId = req.user?._id;
+    const { providerId } = req.params;
+    const result = await llmService.fetchLiveProviderModels(userId, providerId);
+
+    return sendSuccess(res, {
+      statusCode: 200,
+      data: result,
+      message: result.message,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
  * GET /api/v1/llm/config
  * Retrieves the authenticated student's configured LLM providers and active model.
  * Never returns plaintext or ciphertext API keys.
@@ -176,6 +197,7 @@ export async function testConnection(req, res, next) {
 export default {
   getProviders,
   getProviderModels,
+  getLiveProviderModels,
   getUserConfigs,
   saveConfig,
   deleteConfig,

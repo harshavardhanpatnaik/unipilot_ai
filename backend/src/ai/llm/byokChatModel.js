@@ -1,6 +1,7 @@
 import { AIMessage } from '@langchain/core/messages';
 import AppError from '../../utils/AppError.js';
 import logger from '../../utils/logger.js';
+import { normalizeModelId } from '../../constants/llmProviders.js';
 
 /**
  * Universal BYOK Chat Model Client
@@ -36,7 +37,7 @@ export class BYOKChatModel {
     }
 
     this.providerId = providerId;
-    this.selectedModel = selectedModel;
+    this.selectedModel = normalizeModelId(providerId, selectedModel);
     this.apiKey = apiKey;
     this.temperature = temperature;
     this.timeoutMs = timeoutMs;
@@ -134,9 +135,14 @@ export class BYOKChatModel {
    * Call Google Gemini API
    * @private
    */
+  _callGemini_mergeSystem(norm) {
+    const systemParts = norm.filter((m) => m.role === 'system').map((m) => m.content);
+    return systemParts.length > 0 ? systemParts.join('\n\n') : null;
+  }
+
   async _callGemini(messages) {
     const norm = this._normalizeMessages(messages);
-    const systemMsg = norm.find((m) => m.role === 'system');
+    const systemText = this._callGemini_mergeSystem(norm);
     const nonSystem = norm.filter((m) => m.role !== 'system');
 
     // Convert messages to Gemini contents format
@@ -152,9 +158,9 @@ export class BYOKChatModel {
       },
     };
 
-    if (systemMsg) {
+    if (systemText) {
       body.systemInstruction = {
-        parts: [{ text: systemMsg.content }],
+        parts: [{ text: systemText }],
       };
     }
 

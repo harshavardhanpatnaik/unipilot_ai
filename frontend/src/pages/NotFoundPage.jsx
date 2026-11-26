@@ -1,37 +1,37 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, Compass } from 'lucide-react';
-import { Button } from '../components/ui';
 
 export function NotFoundPage() {
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4">
-      <div className="max-w-md w-full text-center">
-        <div className="w-16 h-16 mx-auto mb-6 rounded-2xl bg-tangerine-50 flex items-center justify-center shadow-sm">
-          <Compass className="w-8 h-8 text-tangerine-600" />
+    <div className="min-h-[75vh] flex items-center justify-center px-4">
+      <div className="max-w-md w-full text-center clay-surface-ivory p-8 sm:p-10 clay-reveal">
+        <div className="w-16 h-16 mx-auto mb-6 clay-squircle-forest flex items-center justify-center">
+          <Compass className="w-8 h-8 text-clay-sage" />
         </div>
-        <h1 className="text-5xl font-extrabold text-cobalt-950 mb-2 font-manrope leading-none">
+        <h1 className="text-5xl font-extrabold text-clay-forest mb-2 leading-none">
           404
         </h1>
-        <h2 className="text-xl font-semibold text-cobalt-800 mb-3 font-manrope">
+        <h2 className="text-xl font-bold text-clay-olive mb-3">
           Page Not Found
         </h2>
-        <p className="text-sm text-content-secondary mb-8 font-inter leading-relaxed">
+        <p className="text-sm text-clay-olive mb-8 leading-relaxed">
           The requested page does not exist or has been moved.
         </p>
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Button asChild variant="primary" size="lg" className="font-inter">
-            <Link to="/dashboard" className="flex items-center justify-center gap-2">
-              <ArrowLeft className="w-4 h-4" />
-              <span>Back to Dashboard</span>
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="lg" className="font-inter">
-            <Link to="/subjects" className="flex items-center justify-center gap-2">
-              <ArrowLeft className="w-4 h-4" />
-              <span>Go Back</span>
-            </Link>
-          </Button>
+          <Link
+            to="/dashboard"
+            className="clay-pill-primary px-5 py-2.5 text-sm inline-flex items-center justify-center gap-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Dashboard</span>
+          </Link>
+          <Link
+            to="/subjects"
+            className="clay-pill-ivory px-5 py-2.5 text-sm inline-flex items-center justify-center gap-2"
+          >
+            <span>My Subjects</span>
+          </Link>
         </div>
       </div>
     </div>
@@ -39,4 +39,3 @@ export function NotFoundPage() {
 }
 
 export default NotFoundPage;
-

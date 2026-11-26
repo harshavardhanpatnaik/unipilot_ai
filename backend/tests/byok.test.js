@@ -106,7 +106,7 @@ describe('BYOK Provider Integration Suite (Phase 4)', () => {
     assert.strictEqual(res.body.success, true);
     assert.strictEqual(res.body.data.providerId, 'gemini');
     assert.ok(Array.isArray(res.body.data.models));
-    assert.ok(res.body.data.models.some((m) => m.id === 'gemini-1.5-flash'));
+    assert.ok(res.body.data.models.some((m) => m.id === 'gemini-3.8-flash'));
   });
 
   it('4. GET /api/v1/llm/providers/:providerId/models rejects invalid provider with 400', async () => {
@@ -226,7 +226,7 @@ describe('BYOK Provider Integration Suite (Phase 4)', () => {
       .set('Cookie', userACookie)
       .send({
         providerId: 'gemini',
-        selectedModel: 'gemini-1.5-flash',
+        selectedModel: 'gemini-3.8-flash',
         apiKey: geminiKey,
         setActive: true,
       });
@@ -300,5 +300,32 @@ describe('BYOK Provider Integration Suite (Phase 4)', () => {
     assert.strictEqual(res.body.success, false);
     // Crucial: API key must NOT be leaked in error message
     assert.ok(!res.body.error.message.includes('gsk_invalid_test_key'));
+  });
+
+  // 12. Nov 2026 Free-Tier Auto-Migration & OpenRouter :free Enforcement
+  it('15. Auto-migrates legacy gemini-2.5-flash / gemini-1.5-flash DB records to gemini-3.8-flash', async () => {
+    const encrypted = encryptApiKey('AIzaSy_legacy_migration_test_key_12345');
+    await LLMConfiguration.create({
+      userId: userAId,
+      providerId: 'gemini',
+      selectedModel: 'gemini-2.5-flash',
+      encryptedApiKey: encrypted.encryptedApiKey,
+      encryptionMetadata: { iv: encrypted.iv, authTag: encrypted.authTag, algorithm: encrypted.algorithm },
+      keyHint: '••••2345',
+      isActive: true,
+    });
+
+    const resolved = await llmService.resolveUserDecryptedKey(userAId, 'gemini');
+    assert.strictEqual(resolved.selectedModel, 'gemini-3.8-flash');
+
+    const updatedDoc = await LLMConfiguration.findOne({ userId: userAId, providerId: 'gemini' });
+    assert.strictEqual(updatedDoc.selectedModel, 'gemini-3.8-flash');
+  });
+
+  it('16. OpenRouter defaults strictly to $0 :free slug models', async () => {
+    const res = await request(app).get('/api/v1/llm/providers/openrouter/models');
+    assert.strictEqual(res.status, 200);
+    assert.ok(res.body.data.defaultModel.endsWith(':free'));
+    assert.ok(res.body.data.models.every((m) => m.id.endsWith(':free')));
   });
 });

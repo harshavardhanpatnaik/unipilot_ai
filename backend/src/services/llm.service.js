@@ -1,6 +1,7 @@
 import LLMConfiguration from '../models/llmConfiguration.model.js';
 import {
   SUPPORTED_PROVIDERS,
+  normalizeModelId,
   isValidProvider,
   isValidModelForProvider,
   getSupportedProvidersList,
@@ -25,6 +26,21 @@ export function listSupportedProviders() {
 }
 
 /**
+ * Auto-migrates any legacy/deprecated model ID on a persisted LLMConfiguration doc.
+ * @param {import('mongoose').Document} doc
+ */
+async function autoMigrateConfigIfNeeded(doc) {
+  if (!doc) return doc;
+  const normalized = normalizeModelId(doc.providerId, doc.selectedModel);
+  if (normalized && normalized !== doc.selectedModel) {
+    logger.info(`Auto-migrating deprecated model "${doc.selectedModel}" -> "${normalized}" for provider "${doc.providerId}"`);
+    doc.selectedModel = normalized;
+    await LLMConfiguration.updateOne({ _id: doc._id }, { selectedModel: normalized });
+  }
+  return doc;
+}
+
+/**
  * Retrieves all configured LLM providers for the authenticated student.
  * Never returns plaintext or ciphertext keys.
  * @param {string|import('mongoose').Types.ObjectId} userId
@@ -32,6 +48,8 @@ export function listSupportedProviders() {
  */
 export async function getUserConfigurations(userId) {
   const configs = await LLMConfiguration.find({ userId }).sort({ updatedAt: -1 });
+
+  await Promise.all(configs.map((c) => autoMigrateConfigIfNeeded(c)));
 
   // If user has configs but none is marked active, activate the most recent one
   const hasActive = configs.some((c) => c.isActive);
@@ -58,6 +76,7 @@ export async function getActiveUserConfiguration(userId) {
       await config.save();
     }
   }
+  await autoMigrateConfigIfNeeded(config);
   return config ? config.toSafeJSON() : null;
 }
 
@@ -74,7 +93,9 @@ export async function saveUserConfiguration(userId, { providerId, selectedModel,
     throw AppError.badRequest(`Unsupported LLM provider: "${providerId}".`);
   }
 
-  if (!isValidModelForProvider(providerId, selectedModel)) {
+  const normalizedModel = normalizeModelId(providerId, selectedModel);
+
+  if (!isValidModelForProvider(providerId, normalizedModel)) {
     throw AppError.badRequest(`Model "${selectedModel}" is not supported for provider "${providerId}".`);
   }
 
@@ -90,7 +111,7 @@ export async function saveUserConfiguration(userId, { providerId, selectedModel,
   }
 
   const updateFields = {
-    selectedModel,
+    selectedModel: normalizedModel,
     isActive: setActive,
   };
 
@@ -293,6 +314,8 @@ export async function resolveUserDecryptedKey(userId, preferredProviderId = null
     throw error;
   }
 
+  await autoMigrateConfigIfNeeded(configDoc);
+
   const apiKey = decryptApiKey(
     configDoc.encryptedApiKey,
     configDoc.encryptionMetadata.iv,
@@ -301,9 +324,177 @@ export async function resolveUserDecryptedKey(userId, preferredProviderId = null
 
   return {
     providerId: configDoc.providerId,
-    selectedModel: configDoc.selectedModel,
+    selectedModel: normalizeModelId(configDoc.providerId, configDoc.selectedModel),
     apiKey,
   };
+}
+
+/**
+ * Fetches live available models from a provider's `/models` endpoint (filtering for
+ * active free-tier chat models), with safe fallback to curated static models.
+ * @param {string|import('mongoose').Types.ObjectId} userId
+ * @param {string} providerId
+ * @returns {Promise<{ providerId: string, models: Array<object>, live: boolean, message: string }>}
+ */
+export async function fetchLiveProviderModels(userId, providerId) {
+  if (!isValidProvider(providerId)) {
+    throw AppError.badRequest(`Unsupported LLM provider: "${providerId}".`);
+  }
+
+  const fallbackModels = SUPPORTED_PROVIDERS[providerId].models;
+
+  try {
+    const savedDoc = userId ? await LLMConfiguration.findOne({ userId, providerId }) : null;
+    const apiKey = savedDoc
+      ? decryptApiKey(
+          savedDoc.encryptedApiKey,
+          savedDoc.encryptionMetadata.iv,
+          savedDoc.encryptionMetadata.authTag
+        )
+      : null;
+
+    if (providerId === 'gemini') {
+      if (!apiKey) {
+        return {
+          providerId,
+          models: fallbackModels,
+          live: false,
+          message: 'Showing curated Nov 2026 free-tier Gemini models. Save an API key to fetch live models.',
+        };
+      }
+
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`,
+        { signal: AbortSignal.timeout(10000) }
+      );
+      if (!res.ok) throw new Error(`Gemini /models returned ${res.status}`);
+      const data = await res.json();
+
+      const liveModels = (data.models || [])
+        .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map((m) => {
+          const cleanId = (m.name || '').replace(/^models\//i, '');
+          return {
+            id: cleanId,
+            name: m.displayName || cleanId,
+            description: m.description || 'Live Google Gemini model',
+            contextWindow: m.inputTokenLimit ? `${Math.round(m.inputTokenLimit / 1000)}k tokens` : '1M tokens',
+          };
+        })
+        .filter((m) => !/^gemini-(1\.0|1\.5|2\.0|2\.5)/i.test(m.id));
+
+      if (liveModels.length === 0) {
+        return { providerId, models: fallbackModels, live: false, message: 'No active live models returned; using curated defaults.' };
+      }
+
+      // Prioritize curated Nov 2026 free-tier models first, then remaining live models
+      const curatedIds = new Set(fallbackModels.map((m) => m.id));
+      const merged = [
+        ...fallbackModels.filter((m) => liveModels.some((lm) => lm.id === m.id) || m.id === 'gemini-3.8-flash'),
+        ...liveModels.filter((lm) => !curatedIds.has(lm.id)),
+      ];
+
+      return {
+        providerId,
+        models: merged,
+        live: true,
+        message: `Fetched ${merged.length} live Gemini models.`,
+      };
+    }
+
+    if (providerId === 'groq') {
+      if (!apiKey) {
+        return {
+          providerId,
+          models: fallbackModels,
+          live: false,
+          message: 'Showing curated Groq free-tier models. Save an API key to fetch live models.',
+        };
+      }
+
+      const res = await fetch('https://api.groq.com/openai/v1/models', {
+        headers: { Authorization: `Bearer ${apiKey.trim()}` },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) throw new Error(`Groq /models returned ${res.status}`);
+      const data = await res.json();
+
+      const liveModels = (data.data || [])
+        .filter((m) => m.id && !/(whisper|tts|playai|guard)/i.test(m.id))
+        .map((m) => ({
+          id: m.id,
+          name: m.id,
+          description: `Groq live chat model (${m.owned_by || 'Groq'})`,
+          contextWindow: m.context_window ? `${Math.round(m.context_window / 1000)}k tokens` : '128k tokens',
+        }));
+
+      if (liveModels.length === 0) {
+        return { providerId, models: fallbackModels, live: false, message: 'No live chat models returned; using curated defaults.' };
+      }
+
+      return {
+        providerId,
+        models: liveModels,
+        live: true,
+        message: `Fetched ${liveModels.length} live Groq chat models.`,
+      };
+    }
+
+    if (providerId === 'openrouter') {
+      const headers = apiKey ? { Authorization: `Bearer ${apiKey.trim()}` } : {};
+      const res = await fetch('https://openrouter.ai/api/v1/models', {
+        headers,
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!res.ok) throw new Error(`OpenRouter /models returned ${res.status}`);
+      const data = await res.json();
+
+      const freeModels = (data.data || [])
+        .filter((m) => {
+          const isZeroPricing =
+            String(m.pricing?.prompt) === '0' && String(m.pricing?.completion) === '0';
+          return isZeroPricing || (m.id && m.id.endsWith(':free'));
+        })
+        .map((m) => ({
+          id: m.id,
+          name: m.name || m.id,
+          description: m.description ? m.description.slice(0, 120) : '$0 Free-tier OpenRouter model',
+          contextWindow: m.context_length ? `${Math.round(m.context_length / 1000)}k tokens` : '128k tokens',
+        }));
+
+      if (freeModels.length === 0) {
+        return { providerId, models: fallbackModels, live: false, message: 'No $0 free models returned; using curated defaults.' };
+      }
+
+      const curatedIds = new Set(fallbackModels.map((m) => m.id));
+      const merged = [
+        ...fallbackModels,
+        ...freeModels.filter((fm) => !curatedIds.has(fm.id)).slice(0, 35),
+      ];
+
+      return {
+        providerId,
+        models: merged,
+        live: true,
+        message: `Fetched ${merged.length} $0 free-tier OpenRouter models.`,
+      };
+    }
+
+    return {
+      providerId,
+      models: fallbackModels,
+      live: false,
+      message: `Showing curated models for ${SUPPORTED_PROVIDERS[providerId].name}.`,
+    };
+  } catch (err) {
+    logger.warn(`Live model fetch fallback for ${providerId}: ${err.message}`);
+    return {
+      providerId,
+      models: fallbackModels,
+      live: false,
+      message: `Using curated free-tier models (live fetch unavailable: ${err.message}).`,
+    };
+  }
 }
 
 export default {
@@ -315,5 +506,6 @@ export default {
   setActiveUserConfiguration,
   testConnection,
   resolveUserDecryptedKey,
+  fetchLiveProviderModels,
 };
 

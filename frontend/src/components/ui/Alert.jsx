@@ -3,42 +3,39 @@ import { Info, CheckCircle2, AlertTriangle, AlertCircle, X } from 'lucide-react'
 
 const styles = {
   info: {
-    container: 'bg-cobalt-100/50 border-cobalt-400/40',
+    container: 'clay-surface-ivory border-clay-forest/10',
+    iconBg: 'clay-squircle-forest text-clay-sage',
     icon: Info,
-    iconColor: 'text-cobalt-700',
-    title: 'text-cobalt-950',
-    body: 'text-cobalt-800',
+    title: 'text-clay-forest',
+    body: 'text-clay-olive',
   },
   success: {
-    container: 'bg-success/10 border-success/20',
+    container: 'clay-surface-sage',
+    iconBg: 'bg-clay-forest text-clay-ivory rounded-xl',
     icon: CheckCircle2,
-    iconColor: 'text-success',
-    title: 'text-success',
-    body: 'text-success',
+    title: 'text-clay-forest',
+    body: 'text-clay-forest/90',
   },
   warning: {
-    container: 'bg-tangerine-100 border-tangerine-200',
+    container: 'clay-surface-ivory border-clay-terracotta/25',
+    iconBg: 'bg-clay-terracotta text-clay-ivory rounded-xl',
     icon: AlertTriangle,
-    iconColor: 'text-tangerine-800',
-    title: 'text-tangerine-950',
-    body: 'text-tangerine-950',
+    title: 'text-clay-forest',
+    body: 'text-clay-olive',
   },
   error: {
-    container: 'bg-tangerine-100/40 border-tangerine-200/50',
+    container: 'clay-surface-ivory border-clay-terracotta/35',
+    iconBg: 'bg-clay-terracottaDeep text-clay-ivory rounded-xl',
     icon: AlertCircle,
-    iconColor: 'text-tangerine-800',
-    title: 'text-tangerine-950',
-    body: 'text-tangerine-950',
+    title: 'text-clay-terracottaDeep',
+    body: 'text-clay-forest',
   },
 };
 
-// Aliases for compatibility
 styles.danger = styles.error;
 
 /**
- * Alert / notification banner.
- * Uses tangerine for warning/error, cobalt for info, success for success messages.
- * Safely handles missing or unexpected variants without throwing runtime errors.
+ * Tactile Claymorphism Alert / notification banner.
  */
 export function Alert({
   variant = 'info',
@@ -55,22 +52,24 @@ export function Alert({
 
   return (
     <div
-      className={`p-4 border rounded-lg flex items-start gap-3 ${style?.container || styles.info.container} ${className}`}
+      className={`p-4 flex items-start gap-3.5 ${style.container} ${className}`}
       role="alert"
     >
-      <IconComponent className={`w-5 h-5 flex-shrink-0 mt-0.5 ${style?.iconColor || 'text-tangerine-800'}`} />
-      <div className="flex-1 min-w-0">
-        {title && <p className={`text-sm font-semibold ${style?.title || 'text-cobalt-950'}`}>{title}</p>}
-        <div className={`text-xs ${title ? 'mt-1' : ''} ${style?.body || 'text-cobalt-800'}`}>{children}</div>
+      <div className={`w-9 h-9 flex items-center justify-center flex-shrink-0 ${style.iconBg}`}>
+        <IconComponent className="w-4 h-4" />
+      </div>
+      <div className="flex-1 min-w-0 pt-0.5">
+        {title && <p className={`text-sm font-bold ${style.title}`}>{title}</p>}
+        <div className={`text-xs ${title ? 'mt-0.5' : ''} ${style.body}`}>{children}</div>
       </div>
       {showDismiss && onDismiss && (
         <button
           type="button"
           onClick={onDismiss}
-          className="p-0.5 text-cobalt-400 hover:text-cobalt-700 rounded transition flex-shrink-0"
+          className="w-7 h-7 rounded-full clay-pill-ivory flex items-center justify-center text-clay-olive hover:text-clay-forest flex-shrink-0"
           aria-label="Dismiss alert"
         >
-          <X className="w-4 h-4" />
+          <X className="w-3.5 h-3.5" />
         </button>
       )}
     </div>

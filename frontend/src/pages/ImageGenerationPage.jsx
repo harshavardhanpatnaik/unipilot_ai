@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Wand2,
   Image as ImageIcon,
@@ -11,18 +11,12 @@ import {
   CheckCircle2,
   Clock,
   Layers,
-  Maximize2,
-  Settings,
   StopCircle,
-  ChevronRight,
-  Sliders,
-  Info,
+  Maximize2,
 } from 'lucide-react';
-import { BorderBeam } from 'border-beam';
 
 import imageJobService from '../services/imageJob.service.js';
 import googleFlowService from '../services/googleFlow.service.js';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
 import Alert from '../components/ui/Alert.jsx';
 import Modal from '../components/ui/Modal.jsx';
@@ -31,7 +25,6 @@ import Spinner from '../components/ui/Spinner.jsx';
 import VisualPreviewArea from '../components/image/VisualPreviewArea.jsx';
 import GenerationStatusDrawer from '../components/image/GenerationStatusDrawer.jsx';
 import GalleryDrawer from '../components/image/GalleryDrawer.jsx';
-import CustomSelect from '../components/ui/CustomSelect.jsx';
 
 // 11 Canonical Generation States
 export const GENERATION_STATES = [
@@ -55,44 +48,38 @@ const SUPPORTED_MODELS = [
 ];
 
 const ASPECT_RATIOS = [
-  { id: '16:9', label: '16:9', desc: 'Landscape' },
-  { id: '4:3', label: '4:3', desc: 'Standard' },
-  { id: '1:1', label: '1:1', desc: 'Square' },
-  { id: '3:4', label: '3:4', desc: 'Portrait' },
-  { id: '9:16', label: '9:16', desc: 'Vertical / Story' },
+  { id: '16:9', label: '16:9', desc: 'Wide', boxClass: 'w-8 h-[18px]' },
+  { id: '4:3', label: '4:3', desc: 'Classic', boxClass: 'w-7 h-[21px]' },
+  { id: '1:1', label: '1:1', desc: 'Square', boxClass: 'w-6 h-6' },
+  { id: '3:4', label: '3:4', desc: 'Portrait', boxClass: 'w-[18px] h-6' },
+  { id: '9:16', label: '9:16', desc: 'Story', boxClass: 'w-[14px] h-6' },
 ];
 
 const IMAGE_COUNTS = [1, 2, 3, 4];
 
 export function ImageGenerationPage() {
-  // Generation inputs
-  const [prompt, setPrompt] = useState('');
+  const location = useLocation();
+  const [prompt, setPrompt] = useState(location.state?.prompt || '');
   const [model, setModel] = useState('Nano Banana Pro');
   const [aspectRatio, setAspectRatio] = useState('16:9');
   const [imageCount, setImageCount] = useState(1);
-  const [isPromptFocused, setIsPromptFocused] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Job status & polling
   const [activeJob, setActiveJob] = useState(null);
   const [pastJobs, setPastJobs] = useState([]);
   const [loadingPastJobs, setLoadingPastJobs] = useState(true);
   const [gfStatus, setGfStatus] = useState(null);
   const [checkingGf, setCheckingGf] = useState(true);
 
-  // Drawers & modals
   const [isStatusDrawerOpen, setIsStatusDrawerOpen] = useState(false);
   const [isGalleryDrawerOpen, setIsGalleryDrawerOpen] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
   const [cancelling, setCancelling] = useState(false);
   const [feedback, setFeedback] = useState(null);
-
-  // Preview activation state - set immediately on Generate click for instant UI response
   const [previewActive, setPreviewActive] = useState(false);
 
   const pollIntervalRef = useRef(null);
 
-  // Initial load: check Google Flow account status and fetch past jobs
   useEffect(() => {
     checkGoogleFlowStatus();
     loadPastJobs();
@@ -104,7 +91,6 @@ export function ImageGenerationPage() {
     };
   }, []);
 
-  // Development helper for automated visual verification & state testing
   useEffect(() => {
     if (import.meta.env.DEV) {
       window.__setStudioPreview = ({ status, prompt: testPrompt, imageUrl: testImg, previewActive: testActive }) => {
@@ -130,7 +116,7 @@ export function ImageGenerationPage() {
       setCheckingGf(true);
       const status = await googleFlowService.getStatus();
       setGfStatus(status);
-    } catch (err) {
+    } catch {
       setGfStatus({ status: 'disconnected', connected: false });
     } finally {
       setCheckingGf(false);
@@ -143,7 +129,6 @@ export function ImageGenerationPage() {
       const jobs = await imageJobService.listImageJobs({ limit: 20 });
       const jobList = Array.isArray(jobs) ? jobs : [];
       setPastJobs(jobList);
-      // If no active generation is running, display the most recent completed creation
       setActiveJob((prev) => {
         if (!prev && jobList.length > 0) {
           const latestCompleted = jobList.find((j) => j.status === 'completed');
@@ -151,14 +136,13 @@ export function ImageGenerationPage() {
         }
         return prev;
       });
-    } catch (err) {
+    } catch {
       // non-fatal
     } finally {
       setLoadingPastJobs(false);
     }
   };
 
-  // Poll active job status with persistent interval until terminal state
   const activeJobId = activeJob?._id;
   const isTerminalStatus = ['completed', 'failed', 'cancelled'].includes(activeJob?.status);
 
@@ -200,27 +184,21 @@ export function ImageGenerationPage() {
     };
   }, [activeJobId, isTerminalStatus]);
 
-  // Sync previewActive with job lifecycle
   useEffect(() => {
-    if (!activeJob) {
-      // No job - preview is only active if manually triggered (e.g., new generation started)
-      return;
-    }
-
+    if (!activeJob) return;
     const status = activeJob.status;
-    // Keep preview active during all working states
     const workingStates = ['ready', 'preparing', 'opening_flow', 'configuring', 'submitting_prompt', 'generating', 'downloading', 'saving_result'];
 
-    if (workingStates.includes(status)) {
-      setPreviewActive(true);
-    } else if (status === 'completed') {
-      // Keep preview active for completed - the reveal will be triggered by VisualPreviewArea
+    if (workingStates.includes(status) || status === 'completed') {
       setPreviewActive(true);
     } else {
-      // Failed or cancelled - deactivate preview
       setPreviewActive(false);
     }
   }, [activeJob?.status]);
+
+  const isGenerating =
+    activeJob &&
+    !['completed', 'failed', 'cancelled', 'ready'].includes(activeJob.status);
 
   const handleGenerate = async (e) => {
     if (e) e.preventDefault();
@@ -238,7 +216,6 @@ export function ImageGenerationPage() {
       return;
     }
 
-    // IMMEDIATELY activate preview for instant visual response (SUBMITTING state)
     setPreviewActive(true);
 
     try {
@@ -257,7 +234,6 @@ export function ImageGenerationPage() {
       const errMsg =
         err.response?.data?.message || err.message || 'Failed to start image generation.';
       setFeedback({ type: 'danger', message: errMsg });
-      // On error, deactivate preview
       setPreviewActive(false);
     } finally {
       setIsSubmitting(false);
@@ -271,113 +247,90 @@ export function ImageGenerationPage() {
       await imageJobService.cancelImageJob(activeJob._id);
       setActiveJob((prev) => (prev ? { ...prev, status: 'cancelled' } : null));
       setFeedback({ type: 'warning', message: 'Generation cancelled.' });
-    } catch (err) {
+    } catch {
       setFeedback({ type: 'danger', message: 'Failed to cancel generation job.' });
     } finally {
       setCancelling(false);
     }
   };
 
-  const isGenerating =
-    activeJob &&
-    !['completed', 'failed', 'cancelled', 'ready'].includes(activeJob.status);
-
   const completedImage = activeJob?.status === 'completed'
     ? (activeJob.images?.[0]?.url || activeJob.imageUrl || null)
     : null;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6 font-sans">
-      {/* 3. Image Studio Header Navigation */}
-      <header className="bg-white border border-cloud-border rounded-2xl shadow-sm p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        {/* Left: Breadcrumbs & Title */}
-        <div className="space-y-1">
-          <nav className="flex items-center gap-1.5 text-xs text-slate-500 font-inter">
-            <Link to="/dashboard" className="hover:text-cobalt-950 transition-colors">
-              Home
-            </Link>
-            <ChevronRight className="w-3 h-3 text-slate-400" />
-            <span className="font-semibold text-cobalt-900">Image Studio</span>
-          </nav>
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold text-cobalt-950 font-manrope tracking-tight">
-              Image Studio
-            </h1>
-            <span className="px-2.5 py-0.5 rounded-full bg-cobalt-100 text-cobalt-900 text-xs font-semibold">
-              Google Flow
-            </span>
+    <div className="max-w-7xl mx-auto space-y-6">
+      {/* Studio Top Header */}
+      <header className="clay-surface-ivory p-5 sm:p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4 clay-reveal">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 clay-squircle-forest flex items-center justify-center flex-shrink-0">
+            <Wand2 className="w-6 h-6 text-clay-sage" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-clay-forest">
+                Image Studio
+              </h1>
+              <span className="clay-pill-sage px-3 py-0.5 text-xs">
+                Google Flow
+              </span>
+            </div>
+            <p className="text-xs sm:text-sm text-clay-olive mt-0.5">
+              Sculpt academic illustrations, visual diagrams, and study posters.
+            </p>
           </div>
         </div>
 
-        {/* Center/Right Controls: Generation Status, Gallery & Suite Badge */}
-        <div className="flex flex-wrap items-center gap-3">
-          {/* Generation Status Control */}
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => setIsStatusDrawerOpen(true)}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-all ${
-              isGenerating
-                ? 'bg-tangerine-50 border-tangerine-500 text-tangerine-700 shadow-sm animate-pulse'
-                : 'bg-cloud-offwhite hover:bg-slate-100 border-cloud-border text-cobalt-900'
+            className={`px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-2 ${
+              isGenerating ? 'clay-pill-primary animate-pulse' : 'clay-pill-ivory'
             }`}
           >
-            <Clock className="w-4 h-4 text-tangerine-600" />
+            <Clock className="w-4 h-4" />
             <span>Generation Status</span>
             {activeJob && (
-              <span
-                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider ${
-                  activeJob.status === 'completed'
-                    ? 'bg-emerald-100 text-emerald-800'
-                    : activeJob.status === 'failed'
-                    ? 'bg-red-100 text-red-800'
-                    : 'bg-tangerine-100 text-tangerine-800'
-                }`}
-              >
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-white/30">
                 {activeJob.status.replace('_', ' ')}
               </span>
             )}
           </button>
 
-          {/* Gallery Control */}
           <button
             type="button"
             onClick={() => setIsGalleryDrawerOpen(true)}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-cloud-offwhite hover:bg-slate-100 border border-cloud-border text-cobalt-900 transition-all"
+            className="clay-pill-ivory px-4 py-2 text-xs sm:text-sm inline-flex items-center gap-2"
           >
-            <Layers className="w-4 h-4 text-cobalt-700" />
+            <Layers className="w-4 h-4 text-clay-terracotta" />
             <span>Gallery</span>
-            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cobalt-950 text-white font-mono">
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-clay-forest text-clay-ivory font-mono">
               {pastJobs.length}
             </span>
           </button>
 
-          {/* Google Flow Connection State */}
           {checkingGf ? (
-            <div className="inline-flex items-center gap-2 text-xs text-slate-500 px-3 py-1.5 rounded-xl bg-cloud-offwhite border border-cloud-border">
-              <Spinner size="sm" />
+            <div className="clay-recessed-ivory px-3 py-1.5 rounded-full">
+              <Spinner size="sm" label="" />
             </div>
           ) : gfStatus?.connected || gfStatus?.status === 'connected' ? (
             <div
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-semibold"
+              className="clay-pill-sage px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
               title={`Authenticated via isolated profile: ${gfStatus.accountEmail}`}
             >
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span className="hidden sm:inline">Connected:</span> {gfStatus.accountEmail?.split('@')[0] || 'Google Account'}
+              <CheckCircle2 className="w-3.5 h-3.5 text-clay-forest" />
+              <span>{gfStatus.accountEmail?.split('@')[0] || 'Connected'}</span>
             </div>
           ) : (
             <Link
               to="/settings"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-semibold hover:bg-amber-100 transition"
+              className="clay-pill-ivory px-3.5 py-2 text-xs inline-flex items-center gap-1.5 text-clay-terracottaDeep"
             >
-              <AlertCircle className="w-3.5 h-3.5 text-amber-600" />
-              <span>Google Flow Disconnected</span>
+              <AlertCircle className="w-3.5 h-3.5" />
+              <span>Connect Google Flow</span>
             </Link>
           )}
-
-          {/* Academic AI Suite badge */}
-          <span className="hidden lg:inline-flex items-center px-3 py-1 text-xs font-semibold rounded-full bg-tangerine-100 text-tangerine-800 border border-tangerine-200">
-            Academic AI Suite
-          </span>
         </div>
       </header>
 
@@ -388,221 +341,244 @@ export function ImageGenerationPage() {
       )}
 
       {activeJob?.status === 'failed' && (
-        <Alert variant="danger">
+        <Alert variant="danger" title="Generation Failed">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <p className="font-bold text-xs">Generation Failed</p>
-              <p className="text-xs text-red-900 mt-0.5">{activeJob.error || 'An unexpected automation error occurred.'}</p>
-            </div>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={handleGenerate}
-              className="border-red-600 text-red-800 hover:bg-red-100 font-semibold text-xs shrink-0"
-            >
-              <RotateCcw className="w-3.5 h-3.5 mr-1" /> Retry Generation
+            <p className="text-xs text-clay-forest">
+              {activeJob.error || 'An unexpected automation error occurred.'}
+            </p>
+            <Button size="sm" variant="primary" onClick={handleGenerate} icon={RotateCcw}>
+              Retry Generation
             </Button>
           </div>
         </Alert>
       )}
 
-      {/* 4. Main Image Creation Card */}
-      <Card className="bg-white border-cloud-border shadow-sm rounded-2xl overflow-hidden">
-        <CardHeader className="border-b border-cloud-border px-4 sm:px-6 py-4 bg-cloud-offwhite/40">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 sm:gap-3">
-              <span className="p-2 rounded-xl bg-cobalt-950 text-tangerine-500 shadow-sm shrink-0">
-                <ImageIcon className="w-5 h-5" />
-              </span>
-              <CardTitle className="text-lg sm:text-xl font-bold text-cobalt-950 font-manrope whitespace-nowrap">
-                Create an image
-              </CardTitle>
+      {/* Strict 12-Column Desktop Split */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Control Studio (lg:col-span-5) — Never clipped by overflow-hidden */}
+        <form
+          onSubmit={handleGenerate}
+          className="lg:col-span-5 clay-surface-ivory p-5 sm:p-6 space-y-5 clay-reveal clay-stagger-1"
+        >
+          <div className="flex items-center justify-between pb-3 border-b border-clay-forest/10">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 clay-squircle-forest flex items-center justify-center">
+                <ImageIcon className="w-5 h-5 text-clay-sage" />
+              </div>
+              <div>
+                <h2 className="text-lg font-extrabold text-clay-forest">Control Studio</h2>
+                <p className="text-xs text-clay-olive">Craft prompt & parameters</p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-1 rounded-md bg-cobalt-50 border border-cobalt-200 text-cobalt-900 text-xs font-semibold whitespace-nowrap">
-                Mode: Image
-              </span>
-              <span className="px-2.5 py-1 rounded-md bg-slate-100 border border-slate-300 text-slate-700 text-xs font-semibold whitespace-nowrap">
-                Agent: OFF
-              </span>
+              <span className="clay-pill-sage px-3 py-1 text-[11px]">Mode: Image</span>
+              <span className="clay-recessed-ivory px-3 py-1 text-[11px] font-bold text-clay-olive rounded-full">Agent: OFF</span>
             </div>
           </div>
-        </CardHeader>
 
-        <CardContent className="p-4 sm:p-6 lg:p-7 grid grid-cols-1 lg:grid-cols-[minmax(300px,340px)_minmax(0,1fr)] gap-6 lg:gap-8 items-start">
-          {/* Left column: All controls grouped in one container */}
-          <div className="space-y-5 lg:col-start-1">
-            {/* Prompt input with BorderBeam */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <label htmlFor="prompt-input" className="block text-sm font-bold text-cobalt-950 font-manrope">
-                  Prompt
-                </label>
-                <span className={`text-xs font-mono font-medium ${prompt.length > 900 ? 'text-tangerine-700 font-bold' : 'text-slate-500'}`}>
-                  {prompt.length} / 1000
-                </span>
-              </div>
-
-              {/* Prompt input container wrapped in BorderBeam */}
-              <div className="relative">
-                <BorderBeam
-                  size="md"
-                  colorVariant="sunset"
-                  theme="light"
-                  strength={0.7}
-                  active={isPromptFocused || Boolean(prompt.trim())}
-                  borderRadius={16}
-                  className="w-full"
-                >
-                  <textarea
-                    id="prompt-input"
-                    rows={1}
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    onFocus={() => setIsPromptFocused(true)}
-                    onBlur={() => setIsPromptFocused(false)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
-                        e.preventDefault();
-                        handleGenerate(e);
-                      }
-                    }}
-                    disabled={isGenerating || isSubmitting}
-                    placeholder="What do you want to create?"
-                    className="w-full bg-white p-3.5 sm:p-4 text-cobalt-950 placeholder-slate-400 text-sm focus:outline-none resize-none rounded-xl font-inter leading-relaxed min-h-[48px] max-h-[60px]"
-                  />
-                  {prompt && (
-                    <button
-                      type="button"
-                      onClick={() => setPrompt('')}
-                      disabled={isGenerating}
-                      className="absolute top-2 right-2 text-slate-400 hover:text-cobalt-950 p-1 rounded-lg bg-white/90 border border-cloud-border shadow-sm transition"
-                      title="Clear prompt"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  )}
-                </BorderBeam>
-              </div>
+          {/* 1. Deeply Recessed Clay Prompt Well */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label htmlFor="prompt-input" className="text-xs font-bold uppercase tracking-wider text-clay-forest">
+                Prompt
+              </label>
+              <span className={`text-xs font-mono font-bold ${prompt.length > 900 ? 'text-clay-terracotta' : 'text-clay-olive'}`}>
+                {prompt.length} / 1000
+              </span>
             </div>
-
-            {/* Model Selection, Aspect Ratio, Generation Count */}
-            <div className="space-y-4 pt-1">
-              {/* 5. Model Selection */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-cobalt-900 uppercase tracking-wider font-manrope">
-                  Model
-                </label>
-                <CustomSelect
-                  value={model}
-                  onChange={setModel}
-                  options={SUPPORTED_MODELS}
-                  placeholder="Select Model"
-                  disabled={isGenerating}
-                  aria-label="Select image generation model"
-                />
-              </div>
-
-              {/* Controls Row: Aspect Ratio & Generation Count */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {/* 6. Aspect Ratio Selection */}
-                <div className="space-y-1.5">
-                  <label htmlFor="aspect-ratio-select" className="block text-xs font-bold text-cobalt-900 uppercase tracking-wider font-manrope">
-                    Aspect Ratio
-                  </label>
-                  <div className="relative">
-                    <select
-                      id="aspect-ratio-select"
-                      value={aspectRatio}
-                      onChange={(e) => setAspectRatio(e.target.value)}
-                      disabled={isGenerating}
-                      className="w-full bg-cloud-offwhite/70 border border-cloud-border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-cobalt-950 focus:outline-none focus:ring-2 focus:ring-tangerine-500 focus:bg-white transition font-inter"
-                    >
-                      {ASPECT_RATIOS.map((ar) => (
-                        <option key={ar.id} value={ar.id}>
-                          {ar.label} — {ar.desc}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-
-                {/* 7. Generation Count */}
-                <div className="space-y-1.5">
-                  <label htmlFor="image-count-select" className="block text-xs font-bold text-cobalt-900 uppercase tracking-wider font-manrope">
-                    Generation Count
-                  </label>
-                  <div className="relative">
-                    <select
-                      id="image-count-select"
-                      value={imageCount}
-                      onChange={(e) => setImageCount(Number(e.target.value))}
-                      disabled={isGenerating}
-                      className="w-full bg-cloud-offwhite/70 border border-cloud-border rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-cobalt-950 focus:outline-none focus:ring-2 focus:ring-tangerine-500 focus:bg-white transition font-inter"
-                    >
-                      {IMAGE_COUNTS.map((cnt) => (
-                        <option key={cnt} value={cnt}>
-                          {cnt} image{cnt > 1 ? 's' : ''} (x{cnt})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* 8. Generate Image Action & Reset Form */}
-              <div className="pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-cloud-border">
-                <Button
+            <div className="relative clay-recessed-ivory p-1">
+              <textarea
+                id="prompt-input"
+                rows={4}
+                maxLength={1000}
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !e.shiftKey) {
+                    e.preventDefault();
+                    handleGenerate(e);
+                  }
+                }}
+                disabled={isGenerating || isSubmitting}
+                placeholder="Describe the academic diagram, illustration, or visual concept you want to create..."
+                className="w-full bg-transparent p-3 text-sm text-clay-forest placeholder-clay-olive/70 focus:outline-none resize-none leading-relaxed"
+              />
+              {prompt && (
+                <button
                   type="button"
-                  variant="ghost"
-                  size="sm"
                   onClick={() => setPrompt('')}
-                  disabled={isGenerating || !prompt}
-                  className="text-slate-600 hover:text-cobalt-950 font-medium text-xs sm:text-sm order-2 sm:order-1"
+                  disabled={isGenerating}
+                  className="absolute top-2.5 right-2.5 w-7 h-7 rounded-full clay-pill-ivory flex items-center justify-center text-clay-olive hover:text-clay-forest"
+                  title="Clear prompt"
                 >
-                  <RotateCcw className="w-4 h-4 mr-1.5" /> Reset Form
-                </Button>
-
-                <div className="flex items-center gap-3 w-full sm:w-auto justify-end order-1 sm:order-2">
-                  {isGenerating ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={handleCancel}
-                      disabled={cancelling}
-                      className="w-full sm:w-auto border-red-500 text-red-700 hover:bg-red-50 font-semibold text-xs sm:text-sm px-5 py-2.5 rounded-xl flex items-center justify-center gap-2"
-                    >
-                      <StopCircle className="w-4 h-4 text-red-600" />
-                      {cancelling ? 'Cancelling...' : 'Cancel Generation'}
-                    </Button>
-                  ) : (
-                    <BorderBeam
-                      size="sm"
-                      colorVariant="sunset"
-                      theme="light"
-                      strength={0.8}
-                      active={Boolean(prompt.trim()) && !isGenerating}
-                      borderRadius={12}
-                      className="w-full sm:w-auto"
-                    >
-                      <button
-                        type="button"
-                        onClick={handleGenerate}
-                        disabled={!prompt.trim() || isSubmitting}
-                        className="w-full sm:w-auto bg-tangerine-500 hover:bg-tangerine-600 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold px-7 py-3 rounded-xl shadow-lg shadow-tangerine-500/25 text-sm sm:text-base flex items-center justify-center gap-2 transition-all font-manrope"
-                      >
-                        <Sparkles className="w-4 h-4" />
-                        <span>{isSubmitting ? 'Starting...' : 'Generate Image'}</span>
-                      </button>
-                    </BorderBeam>
-                  )}
-                </div>
-              </div>
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
 
-          {/* Right column: Visual Preview Area */}
-          <div className="lg:col-start-2">
+          {/* 2. Model Selector Pill Group */}
+          <div className="space-y-2">
+            <span className="block text-xs font-bold uppercase tracking-wider text-clay-forest">
+              Model
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-2">
+              {SUPPORTED_MODELS.map((m) => {
+                const isSelected = model === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    disabled={isGenerating}
+                    onClick={() => setModel(m.id)}
+                    className={`px-4 py-2.5 rounded-2xl text-left flex items-center justify-between transition-all ${
+                      isSelected
+                        ? 'clay-pill-sage text-clay-forest'
+                        : 'clay-recessed-ivory text-clay-olive hover:text-clay-forest'
+                    }`}
+                  >
+                    <span className="text-xs font-bold truncate">{m.name}</span>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                      isSelected ? 'bg-clay-forest text-clay-ivory' : 'bg-white/60 text-clay-olive'
+                    }`}>
+                      {m.tag}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 3. Visual Aspect Ratio Tactile Tile Grid */}
+          <div className="space-y-2">
+            <span className="block text-xs font-bold uppercase tracking-wider text-clay-forest">
+              Aspect Ratio
+            </span>
+            <div className="grid grid-cols-5 gap-2">
+              {ASPECT_RATIOS.map((ar) => {
+                const isSelected = aspectRatio === ar.id;
+                return (
+                  <button
+                    key={ar.id}
+                    type="button"
+                    disabled={isGenerating}
+                    onClick={() => setAspectRatio(ar.id)}
+                    className={`p-2 rounded-2xl flex flex-col items-center justify-center gap-1.5 transition-all ${
+                      isSelected
+                        ? 'clay-surface-sage ring-2 ring-clay-terracotta/50'
+                        : 'clay-recessed-ivory hover:bg-clay-ivory'
+                    }`}
+                  >
+                    <div className="h-7 flex items-center justify-center">
+                      <div
+                        className={`${ar.boxClass} rounded-[4px] border-2 ${
+                          isSelected ? 'border-clay-forest bg-clay-terracotta/25' : 'border-clay-olive/60 bg-white/50'
+                        }`}
+                      />
+                    </div>
+                    <span className="text-[11px] font-extrabold text-clay-forest">{ar.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 4. Generation Count Segmented Clay Pill */}
+          <div className="space-y-2">
+            <span className="block text-xs font-bold uppercase tracking-wider text-clay-forest">
+              Generation Count
+            </span>
+            <div className="clay-recessed-ivory p-1.5 grid grid-cols-4 gap-1.5 rounded-full">
+              {IMAGE_COUNTS.map((cnt) => {
+                const isSelected = imageCount === cnt;
+                return (
+                  <button
+                    key={cnt}
+                    type="button"
+                    disabled={isGenerating}
+                    onClick={() => setImageCount(cnt)}
+                    className={`py-2 rounded-full text-xs font-extrabold transition-all ${
+                      isSelected
+                        ? 'clay-pill-forest text-clay-ivory'
+                        : 'text-clay-olive hover:text-clay-forest'
+                    }`}
+                  >
+                    {cnt}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* 5. Anchored Primary Action Bar (Always Visible & High-Contrast) */}
+          <div className="pt-4 border-t border-clay-forest/10 flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setPrompt('')}
+              disabled={isGenerating || !prompt}
+              className="clay-pill-ivory px-4 py-2.5 text-xs inline-flex items-center gap-1.5 disabled:opacity-50"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>Reset Form</span>
+            </button>
+
+            {isGenerating ? (
+              <button
+                type="button"
+                onClick={handleCancel}
+                disabled={cancelling}
+                className="clay-pill-forest px-5 py-3 text-sm inline-flex items-center gap-2 flex-1 justify-center"
+              >
+                <StopCircle className="w-4 h-4 text-clay-terracotta" />
+                <span>{cancelling ? 'Cancelling...' : 'Cancel Generation'}</span>
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="clay-pill-primary px-6 py-3 text-sm inline-flex items-center justify-center gap-2 flex-1 sm:flex-initial"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>{isSubmitting ? 'Starting...' : 'Generate Image'}</span>
+              </button>
+            )}
+          </div>
+        </form>
+
+        {/* Right Preview Canvas (lg:col-span-7) */}
+        <div className="lg:col-span-7 clay-surface-ivory p-5 sm:p-6 space-y-4 clay-reveal clay-stagger-2">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-clay-forest/10">
+            <div>
+              <h2 className="text-lg font-extrabold text-clay-forest">Preview Canvas</h2>
+              <p className="text-xs text-clay-olive">
+                Ratio {activeJob?.aspectRatio || aspectRatio} • {activeJob?.model || model}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {completedImage && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setPreviewImage({ url: completedImage, prompt: activeJob?.prompt || prompt, job: activeJob })}
+                    className="clay-pill-ivory px-3.5 py-2 text-xs inline-flex items-center gap-1.5"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5" />
+                    <span>Expand</span>
+                  </button>
+                  <a
+                    href={completedImage}
+                    download="unipilot_generated_image.png"
+                    className="clay-pill-primary px-4 py-2 text-xs inline-flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Download</span>
+                  </a>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="clay-recessed-ivory p-3 sm:p-4 rounded-[24px]">
             <VisualPreviewArea
               imageUrl={completedImage}
               status={activeJob?.status || 'ready'}
@@ -613,8 +589,8 @@ export function ImageGenerationPage() {
               onOpenPreview={() => completedImage && setPreviewImage({ url: completedImage, prompt: activeJob?.prompt || prompt, job: activeJob })}
             />
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </div>
 
       {/* Slide-Over Drawer: Generation Status */}
       <GenerationStatusDrawer
@@ -650,26 +626,27 @@ export function ImageGenerationPage() {
           isOpen={true}
           onClose={() => setPreviewImage(null)}
           title="Generated Image Preview"
-          size="xl"
+          size="lg"
         >
-          <div className="space-y-4 font-inter">
-            <div className="rounded-xl overflow-hidden bg-cloud-offwhite border border-cloud-border max-h-[70vh] flex items-center justify-center shadow-inner">
+          <div className="space-y-4">
+            <div className="clay-recessed-ivory p-3 flex items-center justify-center max-h-[65vh] overflow-hidden">
               <img
                 src={previewImage.url}
                 alt={previewImage.prompt}
-                className="max-h-[68vh] w-auto object-contain"
+                className="max-h-[60vh] w-auto object-contain rounded-xl"
               />
             </div>
-            <div className="flex items-center justify-between pt-2">
-              <p className="text-xs text-slate-700 italic max-w-xl font-medium">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+              <p className="text-xs text-clay-olive italic max-w-xl font-medium">
                 "{previewImage.prompt}"
               </p>
               <a
                 href={previewImage.url}
                 download="unipilot_generated_image.png"
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-tangerine-500 hover:bg-tangerine-600 text-white text-xs font-bold shadow-md transition"
+                className="clay-pill-primary px-5 py-2.5 text-xs inline-flex items-center justify-center gap-1.5 flex-shrink-0"
               >
-                <Download className="w-4 h-4" /> Download Full Resolution
+                <Download className="w-4 h-4" />
+                <span>Download Full Resolution</span>
               </a>
             </div>
           </div>

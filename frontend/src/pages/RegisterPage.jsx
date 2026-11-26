@@ -12,7 +12,6 @@ export function RegisterPage() {
   const { register, loading, error: authError, clearError } = useAuth();
   const navigate = useNavigate();
 
-  // Password requirement checks
   const hasMinLength = password.length >= 8;
   const hasUppercase = /[A-Z]/.test(password);
   const hasLowercase = /[a-z]/.test(password);
@@ -53,36 +52,36 @@ export function RegisterPage() {
 
   return (
     <div className="min-h-[85vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-6 bg-cloud-white p-8 sm:p-10 rounded-2xl shadow-sm border border-cloud-border">
+      <div className="max-w-md w-full space-y-6 clay-surface-ivory p-8 sm:p-10 clay-reveal">
         {/* Header */}
         <div className="text-center">
-          <div className="w-12 h-12 mx-auto rounded-xl bg-cobalt-950 flex items-center justify-center text-white shadow-sm mb-4">
-            <Compass className="w-6 h-6 text-tangerine-400" />
+          <div className="w-14 h-14 mx-auto clay-squircle-forest flex items-center justify-center mb-4">
+            <Compass className="w-7 h-7 text-clay-sage" />
           </div>
-          <h2 className="text-2xl font-bold text-cobalt-950 tracking-tight font-manrope">
+          <h2 className="text-2xl font-extrabold text-clay-forest tracking-tight">
             Create Student Account
           </h2>
-          <p className="mt-1 text-xs text-content-secondary font-inter">
+          <p className="mt-1 text-xs text-clay-olive">
             Join UniPilot AI to begin exam prep and lecture transcription
           </p>
         </div>
 
         {/* Error Alert */}
         {activeError && (
-          <div className="p-3 bg-tangerine-200/40 border border-tangerine-400/50 rounded-lg flex items-center space-x-2.5 text-xs text-tangerine-800">
-            <AlertCircle className="w-4 h-4 text-tangerine-800 flex-shrink-0" />
+          <div className="clay-recessed-ivory p-3.5 flex items-center gap-2.5 text-xs font-semibold text-clay-terracottaDeep">
+            <AlertCircle className="w-4 h-4 text-clay-terracottaDeep flex-shrink-0" />
             <span>{activeError}</span>
           </div>
         )}
 
         {/* Form */}
-        <form className="mt-4 space-y-3.5" onSubmit={handleSubmit}>
+        <form className="space-y-4" onSubmit={handleSubmit}>
           <div>
-            <label className="block text-xs font-semibold text-cobalt-900 mb-1 font-inter" htmlFor="name">
+            <label className="block text-xs font-bold text-clay-forest mb-1.5" htmlFor="name">
               Full Name
             </label>
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-cobalt-400">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-clay-olive">
                 <UserIcon className="w-4 h-4" />
               </div>
               <input
@@ -92,17 +91,17 @@ export function RegisterPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Jane Doe"
-                className="w-full pl-9 pr-3 py-2 text-xs bg-cloud-white border border-cloud-border rounded-lg text-content-primary placeholder-cobalt-400 focus:outline-none focus:ring-2 focus:ring-tangerine-600 focus:border-transparent transition"
+                className="w-full pl-10 pr-4 py-2.5 text-sm clay-recessed-ivory text-clay-forest placeholder-clay-olive/70"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-cobalt-900 mb-1 font-inter" htmlFor="reg-email">
+            <label className="block text-xs font-bold text-clay-forest mb-1.5" htmlFor="reg-email">
               Student Email
             </label>
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-cobalt-400">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-clay-olive">
                 <Mail className="w-4 h-4" />
               </div>
               <input
@@ -112,17 +111,17 @@ export function RegisterPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="jane.doe@university.edu"
-                className="w-full pl-9 pr-3 py-2 text-xs bg-cloud-white border border-cloud-border rounded-lg text-content-primary placeholder-cobalt-400 focus:outline-none focus:ring-2 focus:ring-tangerine-600 focus:border-transparent transition"
+                className="w-full pl-10 pr-4 py-2.5 text-sm clay-recessed-ivory text-clay-forest placeholder-clay-olive/70"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-cobalt-900 mb-1 font-inter" htmlFor="reg-password">
+            <label className="block text-xs font-bold text-clay-forest mb-1.5" htmlFor="reg-password">
               Password
             </label>
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-cobalt-400">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-clay-olive">
                 <Lock className="w-4 h-4" />
               </div>
               <input
@@ -132,33 +131,33 @@ export function RegisterPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full pl-9 pr-3 py-2 text-xs bg-cloud-white border border-cloud-border rounded-lg text-content-primary placeholder-cobalt-400 focus:outline-none focus:ring-2 focus:ring-tangerine-600 focus:border-transparent transition"
+                className="w-full pl-10 pr-4 py-2.5 text-sm clay-recessed-ivory text-clay-forest placeholder-clay-olive/70"
               />
             </div>
 
             {/* Password Requirement Checklist */}
-            <div className="mt-2 grid grid-cols-2 gap-1 text-[11px]">
-              <span className={`flex items-center gap-1 ${hasMinLength ? 'text-tangerine-600 font-medium' : 'text-cobalt-400'} font-inter`}>
-                <Check className={`w-3 h-3 ${hasMinLength ? 'opacity-100' : 'opacity-40'}`} /> 8+ Characters
+            <div className="mt-2.5 grid grid-cols-2 gap-1.5 text-[11px]">
+              <span className={`flex items-center gap-1.5 ${hasMinLength ? 'text-clay-forest font-bold' : 'text-clay-olive/70'}`}>
+                <Check className={`w-3.5 h-3.5 ${hasMinLength ? 'text-clay-terracotta opacity-100' : 'opacity-40'}`} /> 8+ Characters
               </span>
-              <span className={`flex items-center gap-1 ${hasUppercase ? 'text-tangerine-600 font-medium' : 'text-cobalt-400'} font-inter`}>
-                <Check className={`w-3 h-3 ${hasUppercase ? 'opacity-100' : 'opacity-40'}`} /> Uppercase
+              <span className={`flex items-center gap-1.5 ${hasUppercase ? 'text-clay-forest font-bold' : 'text-clay-olive/70'}`}>
+                <Check className={`w-3.5 h-3.5 ${hasUppercase ? 'text-clay-terracotta opacity-100' : 'opacity-40'}`} /> Uppercase
               </span>
-              <span className={`flex items-center gap-1 ${hasLowercase ? 'text-tangerine-600 font-medium' : 'text-cobalt-400'} font-inter`}>
-                <Check className={`w-3 h-3 ${hasLowercase ? 'opacity-100' : 'opacity-40'}`} /> Lowercase
+              <span className={`flex items-center gap-1.5 ${hasLowercase ? 'text-clay-forest font-bold' : 'text-clay-olive/70'}`}>
+                <Check className={`w-3.5 h-3.5 ${hasLowercase ? 'text-clay-terracotta opacity-100' : 'opacity-40'}`} /> Lowercase
               </span>
-              <span className={`flex items-center gap-1 ${hasNumber ? 'text-tangerine-600 font-medium' : 'text-cobalt-400'} font-inter`}>
-                <Check className={`w-3 h-3 ${hasNumber ? 'opacity-100' : 'opacity-40'}`} /> Number
+              <span className={`flex items-center gap-1.5 ${hasNumber ? 'text-clay-forest font-bold' : 'text-clay-olive/70'}`}>
+                <Check className={`w-3.5 h-3.5 ${hasNumber ? 'text-clay-terracotta opacity-100' : 'opacity-40'}`} /> Number
               </span>
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-cobalt-900 mb-1 font-inter" htmlFor="confirm-password">
+            <label className="block text-xs font-bold text-clay-forest mb-1.5" htmlFor="confirm-password">
               Confirm Password
             </label>
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-cobalt-400">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-clay-olive">
                 <Lock className="w-4 h-4" />
               </div>
               <input
@@ -168,11 +167,11 @@ export function RegisterPage() {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full pl-9 pr-3 py-2 text-xs bg-cloud-white border border-cloud-border rounded-lg text-content-primary placeholder-cobalt-400 focus:outline-none focus:ring-2 focus:ring-tangerine-600 focus:border-transparent transition"
+                className="w-full pl-10 pr-4 py-2.5 text-sm clay-recessed-ivory text-clay-forest placeholder-clay-olive/70"
               />
             </div>
             {confirmPassword && (
-              <p className={`mt-1 text-[11px] ${passwordsMatch ? 'text-tangerine-600' : 'text-error'} font-inter`}>
+              <p className={`mt-1.5 text-[11px] font-semibold ${passwordsMatch ? 'text-clay-forest' : 'text-clay-terracottaDeep'}`}>
                 {passwordsMatch ? '✓ Passwords match' : '✗ Passwords do not match'}
               </p>
             )}
@@ -181,7 +180,7 @@ export function RegisterPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-3 flex items-center justify-center py-2.5 px-4 text-xs font-semibold rounded-lg text-white bg-tangerine-600 hover:bg-tangerine-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-tangerine-600 shadow-sm transition disabled:opacity-50 font-inter"
+            className="w-full mt-3 flex items-center justify-center py-3 px-5 text-sm clay-pill-primary disabled:opacity-50"
           >
             {loading ? (
               <>
@@ -198,12 +197,12 @@ export function RegisterPage() {
         </form>
 
         {/* Footer Link */}
-        <div className="text-center pt-2 border-t border-cloud-border">
-          <p className="text-xs text-content-secondary font-inter">
+        <div className="text-center pt-4 border-t border-clay-forest/10">
+          <p className="text-xs text-clay-olive">
             Already have an account?{' '}
             <Link
               to="/login"
-              className="font-semibold text-tangerine-600 hover:text-tangerine-900 transition"
+              className="font-bold text-clay-terracotta hover:text-clay-terracottaDeep transition-colors"
             >
               Sign In
             </Link>
@@ -215,4 +214,3 @@ export function RegisterPage() {
 }
 
 export default RegisterPage;
-

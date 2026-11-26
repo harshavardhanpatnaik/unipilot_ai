@@ -19,7 +19,9 @@ import {
   RefreshCw,
   Award,
   ListChecks,
+  MessageSquare,
 } from 'lucide-react';
+import EmbeddedAITutor from '../components/chat/EmbeddedAITutor.jsx';
 import {
   Card,
   CardHeader,
@@ -50,8 +52,8 @@ export function ExamRescuePage() {
   const [studyPlan, setStudyPlan] = useState(null);
   const [quizzes, setQuizzes] = useState([]);
 
-  // UI state
-  const [activeTab, setActiveTab] = useState('overview');
+  // UI state (Step 1 starts at Syllabus & Papers)
+  const [activeTab, setActiveTab] = useState('syllabus');
   const [loading, setLoading] = useState(true);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisProgressText, setAnalysisProgressText] = useState('');
@@ -83,11 +85,12 @@ export function ExamRescuePage() {
   const [evaluatedQuiz, setEvaluatedQuiz] = useState(null);
 
   const tabs = [
-    { id: 'overview', label: 'Overview & Analysis', icon: GraduationCap },
-    { id: 'syllabus', label: 'Syllabus & Papers', icon: FileText },
-    { id: 'topics', label: 'Topic Breakdown', icon: ListChecks },
-    { id: 'timetable', label: 'Study Timetable', icon: Calendar },
-    { id: 'assessment', label: 'Practice & Quizzes', icon: HelpCircle },
+    { id: 'syllabus', label: '1. Syllabus & Papers', icon: FileText },
+    { id: 'overview', label: '2. Overview & Analysis', icon: GraduationCap },
+    { id: 'topics', label: '3. Topic Breakdown', icon: ListChecks },
+    { id: 'timetable', label: '4. Study Timetable', icon: Calendar },
+    { id: 'assessment', label: '5. Practice & Quizzes', icon: HelpCircle },
+    { id: 'tutor', label: '6. Subject AI Tutor', icon: MessageSquare },
   ];
 
   // Load subjects
@@ -346,36 +349,36 @@ export function ExamRescuePage() {
   const currentSubject = subjects.find((s) => s._id === selectedSubjectId);
 
   return (
-    <div className="premium-glass-container max-w-5xl mx-auto space-y-6">
-      {/* Workspace Header */}
-      <div className="premium-card rounded-2xl border border-cloud-border/50 backdrop-blur-xl p-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="max-w-6xl mx-auto space-y-6">
+      {/* Workspace Hero Clay Card with Top-Right Unified Control Cluster */}
+      <div className="clay-surface-ivory p-6 clay-reveal">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-center gap-4">
             <BotAvatar
               type="droid"
               state={analyzing ? "working" : "default"}
-              size={28}
-              color="#F08A4B"
+              size={36}
+              color="#E06D53"
               seed={selectedSubjectId || 'exams'}
-              className="rounded-xl flex-shrink-0"
+              className="rounded-2xl flex-shrink-0"
               aria-label="Exam Rescue Agent"
             />
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold text-cobalt-950">Exam Rescue Agent</h1>
-                <Badge type="premium">AI Workspace</Badge>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-2xl font-extrabold text-clay-forest">Exam Rescue Agent</h1>
+                <Badge variant="sage">AI Workspace</Badge>
               </div>
-              <p className="text-sm text-cloud-text-secondary mt-0.5">
+              <p className="text-xs sm:text-sm text-clay-olive mt-0.5">
                 Analyze course syllabus, extract previous paper frequencies, and execute personalized revision schedules.
               </p>
             </div>
           </div>
 
-          {/* Subject Selector & Settings Button */}
-          <div className="flex items-center gap-3">
+          {/* Top-Right Unified Control Cluster */}
+          <div className="flex flex-wrap items-center gap-2.5">
             {subjects.length > 0 && (
               <select
-                className="px-3 py-2 text-sm rounded-lg border border-cloud-border bg-cloud-white text-cobalt-900 focus:outline-none focus:ring-2 focus:ring-tangerine-600 focus:ring-offset-2 font-medium"
+                className="clay-recessed-ivory rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-clay-forest"
                 value={selectedSubjectId}
                 onChange={(e) => handleSubjectChange(e.target.value)}
               >
@@ -390,19 +393,60 @@ export function ExamRescuePage() {
             <Button
               variant="outline"
               size="sm"
+              icon={Upload}
+              onClick={() => setIsUploadModalOpen(true)}
+            >
+              Upload Material
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
               icon={Calendar}
               onClick={() => setIsSubjectModalOpen(true)}
             >
               Exam Details
             </Button>
+
+            {subjects.length > 0 && (
+              <Button
+                variant="primary"
+                size="sm"
+                icon={analyzing ? Spinner : Play}
+                disabled={analyzing}
+                onClick={handleRunAnalysis}
+              >
+                {analyzing ? 'Analyzing...' : studyPlan ? 'Re-run Analysis' : 'Start Exam Analysis'}
+              </Button>
+            )}
           </div>
         </div>
 
         {/* Workspace navigation tabs */}
-        <div className="mt-6">
+        <div className="mt-5">
           <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
         </div>
       </div>
+
+      {/* Global Multi-Stage Analysis Progress Banner */}
+      {analyzing && (
+        <div className="clay-surface-sage p-4 flex items-center justify-between gap-3 animate-pulse">
+          <div className="flex items-center gap-3">
+            <Spinner size="sm" label="" />
+            <div>
+              <p className="text-xs font-extrabold text-clay-forest">
+                Running 12-Node Exam Rescue Analysis (may take 20–45 seconds)...
+              </p>
+              <p className="text-[11px] text-clay-forest/85 font-medium">
+                {analysisProgressText || 'Processing course materials...'}
+              </p>
+            </div>
+          </div>
+          <span className="clay-pill-ivory px-3 py-1 text-[10px] font-bold uppercase">
+            In Progress
+          </span>
+        </div>
+      )}
 
       {/* Notifications */}
       {error && (
@@ -540,7 +584,7 @@ export function ExamRescuePage() {
                       <div className="flex items-center justify-between w-full">
                         <h2 className="text-base font-semibold text-cobalt-950">Current Study Plan Summary</h2>
                         <Badge variant={studyPlan.urgency === 'critical' ? 'danger' : 'tangerine'}>
-                          {studyPlan.urgency.toUpperCase()}
+                          {(studyPlan.urgency || 'normal').toUpperCase()}
                         </Badge>
                       </div>
                     </CardTitle>
@@ -1213,6 +1257,16 @@ export function ExamRescuePage() {
                 </div>
               )}
             </div>
+          )}
+
+          {/* TAB 6: EMBEDDED SUBJECT AI TUTOR */}
+          {activeTab === 'tutor' && (
+            <EmbeddedAITutor
+              contextType="subject"
+              contextId={selectedSubjectId}
+              contextTitle={currentSubject?.name || 'Subject'}
+              title="Subject AI Tutor"
+            />
           )}
         </>
       )}

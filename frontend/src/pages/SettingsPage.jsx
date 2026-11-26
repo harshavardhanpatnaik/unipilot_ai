@@ -7,7 +7,6 @@ import {
   LogOut,
   CheckCircle2,
   Lock,
-  Mail,
   AlertTriangle,
   ExternalLink,
   Check,
@@ -18,7 +17,6 @@ import {
   Sparkles,
   Zap,
   Globe,
-  Clock,
   ShieldAlert,
   Laptop,
   XCircle,
@@ -33,20 +31,20 @@ import {
   Badge,
   Alert,
   Tabs,
-  Input,
   Spinner,
 } from '../components/ui';
 import * as llmService from '../services/llm.service';
 import * as googleFlowService from '../services/googleFlow.service';
+import imageJobService from '../services/imageJob.service';
 
 /**
  * Settings & Account Management page.
- * Provides student profile details, Bring-Your-Own-Key (BYOK) AI provider management,
- * and session security status.
+ * Tactile Claymorphism layout with horizontal segmented pill tabs,
+ * 5-card AI provider selector grid, and Google Flow Studio controls.
  */
 export function SettingsPage() {
   const { user, logout } = useAuth();
-  const [activeTab, setActiveTab] = useState('profile');
+  const [activeTab, setActiveTab] = useState('byok');
 
   // BYOK State
   const [providers, setProviders] = useState([]);
@@ -55,6 +53,8 @@ export function SettingsPage() {
   const [loadingByok, setLoadingByok] = useState(false);
   const [selectedProviderId, setSelectedProviderId] = useState('gemini');
   const [selectedModel, setSelectedModel] = useState('');
+  const [customModelId, setCustomModelId] = useState('');
+  const [refreshingModels, setRefreshingModels] = useState(false);
   const [apiKeyInput, setApiKeyInput] = useState('');
   const [showKey, setShowKey] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -62,7 +62,7 @@ export function SettingsPage() {
   const [deleting, setDeleting] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
-  // Google Flow State (Phase 3)
+  // Google Flow State
   const [googleFlowStatus, setGoogleFlowStatus] = useState(null);
   const [loadingGf, setLoadingGf] = useState(false);
   const [connectingGf, setConnectingGf] = useState(false);
@@ -71,14 +71,27 @@ export function SettingsPage() {
   const gfPollingTimerRef = useRef(null);
   const isPollingGfRef = useRef(false);
 
+  // Image Style Memory State (Phase 4)
+  const [imageInstructions, setImageInstructions] = useState('');
+  const [savingImageMemory, setSavingImageMemory] = useState(false);
+  const [imageMemoryMsg, setImageMemoryMsg] = useState('');
+
+  useEffect(() => {
+    if (activeTab === 'profile') {
+      imageJobService
+        .getImageInstructions()
+        .then((res) => setImageInstructions(res?.imageInstructions || ''))
+        .catch(() => {});
+    }
+  }, [activeTab]);
+
   const tabs = [
-    { id: 'profile', label: 'Student Profile', icon: User },
-    { id: 'byok', label: 'AI Model Keys (BYOK)', icon: Key },
-    { id: 'googleFlow', label: 'Google Flow', icon: Sparkles },
-    { id: 'security', label: 'Security & Session', icon: ShieldCheck },
+    { id: 'byok', label: 'AI Providers & BYOK', icon: Key },
+    { id: 'googleFlow', label: 'Google Flow Studio', icon: Sparkles },
+    { id: 'profile', label: 'Account & Profile', icon: User },
+    { id: 'security', label: 'Security', icon: ShieldCheck },
   ];
 
-  // Fetch BYOK data
   const loadByokData = useCallback(async () => {
     setLoadingByok(true);
     setFeedback(null);
@@ -92,7 +105,6 @@ export function SettingsPage() {
       setUserConfigs(configs);
       setActiveConfig(configData.activeConfig || null);
 
-      // Default selection to active provider if available, otherwise first configured provider, otherwise first in provider list
       const activeProv =
         configData.activeConfig?.providerId ||
         configs[0]?.providerId ||
@@ -118,7 +130,6 @@ export function SettingsPage() {
     }
   }, [activeTab, loadByokData]);
 
-  // Stop Google Flow polling safely
   const stopGfPolling = useCallback(() => {
     if (gfPollingTimerRef.current) {
       clearInterval(gfPollingTimerRef.current);
@@ -128,7 +139,6 @@ export function SettingsPage() {
     setConnectingGf(false);
   }, []);
 
-  // Load Google Flow status
   const loadGoogleFlowStatus = useCallback(async () => {
     setLoadingGf(true);
     setGfFeedback(null);
@@ -159,7 +169,6 @@ export function SettingsPage() {
     };
   }, [activeTab, loadGoogleFlowStatus, stopGfPolling]);
 
-  // Verify Google Flow connection
   const handleVerifyGoogleFlow = async (showWarning = true) => {
     setVerifyingGf(true);
     setGfFeedback(null);
@@ -194,7 +203,6 @@ export function SettingsPage() {
     }
   };
 
-  // Initiate Google Flow manual login workflow
   const handleConnectGoogleFlow = async () => {
     stopGfPolling();
     setConnectingGf(true);
@@ -208,7 +216,7 @@ export function SettingsPage() {
       });
 
       const startTime = Date.now();
-      const MAX_POLL_TIME_MS = 180000; // 3 minutes timeout
+      const MAX_POLL_TIME_MS = 180000;
 
       gfPollingTimerRef.current = setInterval(async () => {
         if (isPollingGfRef.current) return;
@@ -245,7 +253,7 @@ export function SettingsPage() {
             setGoogleFlowStatus(verifyRes.session);
           }
         } catch {
-          // Keep polling through transient network glitches
+          // Keep polling
         } finally {
           isPollingGfRef.current = false;
         }
@@ -264,7 +272,6 @@ export function SettingsPage() {
     }
   };
 
-  // Disconnect Google Flow session
   const handleDisconnectGoogleFlow = async () => {
     stopGfPolling();
     setLoadingGf(true);
@@ -286,7 +293,6 @@ export function SettingsPage() {
     }
   };
 
-  // Cancel active Google Flow connection attempt
   const handleCancelGoogleFlow = async () => {
     stopGfPolling();
     try {
@@ -304,7 +310,6 @@ export function SettingsPage() {
     }
   };
 
-  // When changing selected provider
   const handleSelectProvider = (provId) => {
     setSelectedProviderId(provId);
     setApiKeyInput('');
@@ -319,7 +324,6 @@ export function SettingsPage() {
   const existingConfigForSelected = userConfigs.find((c) => c.providerId === selectedProviderId);
   const isActiveSelected = activeConfig?.providerId === selectedProviderId;
 
-  // Test connection
   const handleTestConnection = async () => {
     if (!currentProvider) return;
     setTesting(true);
@@ -330,7 +334,6 @@ export function SettingsPage() {
         providerId: selectedProviderId,
         selectedModel: selectedModel || currentProvider.defaultModel,
       };
-
       if (apiKeyInput.trim()) {
         payload.apiKey = apiKeyInput.trim();
       }
@@ -342,7 +345,6 @@ export function SettingsPage() {
         latencyMs: res.data?.latencyMs,
       });
 
-      // Refresh configs to update verified status
       const updatedConfigs = await llmService.getUserConfigs();
       setUserConfigs(updatedConfigs.configurations || []);
       setActiveConfig(updatedConfigs.activeConfig || null);
@@ -356,7 +358,30 @@ export function SettingsPage() {
     }
   };
 
-  // Save configuration
+  const handleRefreshModels = async (targetProvId = selectedProviderId) => {
+    if (!targetProvId) return;
+    setRefreshingModels(true);
+    try {
+      const res = await llmService.getLiveProviderModels(targetProvId);
+      if (Array.isArray(res.models) && res.models.length > 0) {
+        setProviders((prev) =>
+          prev.map((p) => (p.id === targetProvId ? { ...p, models: res.models } : p))
+        );
+      }
+      setFeedback({
+        type: res.live ? 'success' : 'info',
+        message: res.message || `Updated available models for ${targetProvId}.`,
+      });
+    } catch (err) {
+      setFeedback({
+        type: 'error',
+        message: err.message || 'Failed to refresh live models.',
+      });
+    } finally {
+      setRefreshingModels(false);
+    }
+  };
+
   const handleSaveConfig = async (e) => {
     e.preventDefault();
     if (!apiKeyInput.trim() && !existingConfigForSelected) {
@@ -370,28 +395,35 @@ export function SettingsPage() {
     setSaving(true);
     setFeedback(null);
 
+    const effectiveModel = customModelId.trim() || selectedModel || currentProvider.defaultModel;
+
     try {
       const payload = {
         providerId: selectedProviderId,
-        selectedModel: selectedModel || currentProvider.defaultModel,
+        selectedModel: effectiveModel,
         setActive: true,
       };
-
       if (apiKeyInput.trim()) {
         payload.apiKey = apiKeyInput.trim();
       }
 
       await llmService.saveUserConfig(payload);
-
+      const hadNewKey = Boolean(apiKeyInput.trim());
       setApiKeyInput('');
+      setCustomModelId('');
+      setSelectedModel(effectiveModel);
+
+      if (hadNewKey) {
+        await handleRefreshModels(selectedProviderId);
+      }
+
       setFeedback({
         type: 'success',
-        message: apiKeyInput.trim()
+        message: hadNewKey
           ? `${currentProvider.name} API key encrypted and saved successfully.`
-          : `${currentProvider.name} model selection updated to "${selectedModel || currentProvider.defaultModel}".`,
+          : `${currentProvider.name} model selection updated to "${effectiveModel}".`,
       });
 
-      // Refresh configurations
       const updatedConfigs = await llmService.getUserConfigs();
       setUserConfigs(updatedConfigs.configurations || []);
       setActiveConfig(updatedConfigs.activeConfig || null);
@@ -405,7 +437,6 @@ export function SettingsPage() {
     }
   };
 
-  // Delete configuration
   const handleDeleteConfig = async () => {
     if (!window.confirm(`Are you sure you want to remove your ${currentProvider.name} API key?`)) {
       return;
@@ -435,7 +466,6 @@ export function SettingsPage() {
     }
   };
 
-  // Set as active
   const handleSetActive = async () => {
     try {
       await llmService.setActiveConfig(selectedProviderId);
@@ -455,111 +485,60 @@ export function SettingsPage() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      {/* Header */}
-      <div className="bg-cloud-white rounded-xl border border-cloud-border p-6 shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 rounded-xl bg-tangerine-50 flex items-center justify-center text-tangerine-600 flex-shrink-0">
-            <Settings className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold text-cobalt-950 font-manrope">Settings & Preferences</h1>
-              <Badge variant="tangerine">Account</Badge>
+    <div className="max-w-5xl mx-auto space-y-6">
+      {/* Header + Horizontal Segmented Clay Pill Bar */}
+      <div className="clay-surface-ivory p-6 space-y-5 clay-reveal">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="w-12 h-12 clay-squircle-forest flex items-center justify-center flex-shrink-0">
+              <Settings className="w-6 h-6 text-clay-sage" />
             </div>
-            <p className="text-sm text-content-secondary mt-0.5 font-inter">
-              Manage your profile, bring-your-own-key (BYOK) AI providers, and session security.
-            </p>
+            <div>
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-2xl font-extrabold text-clay-forest">Settings & Preferences</h1>
+                <Badge variant="sage">Account</Badge>
+              </div>
+              <p className="text-xs sm:text-sm text-clay-olive mt-0.5">
+                Manage your BYOK AI providers, Google Flow Studio, profile, and session security.
+              </p>
+            </div>
           </div>
         </div>
 
-        <div className="mt-6">
-          <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
-        </div>
+        <Tabs tabs={tabs} activeTab={activeTab} onChange={setActiveTab} />
       </div>
 
-      {/* Tab 1: Profile */}
-      {activeTab === 'profile' && (
-        <div className="space-y-6">
-          <Card>
-            <CardHeader>
-              <CardTitle icon={User}>
-                <h2 className="text-base font-semibold text-cobalt-950 font-manrope">Student Profile Information</h2>
-                <p className="text-xs text-content-secondary font-inter">
-                  Account details registered in the UniPilot database
-                </p>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="p-3 bg-cloud-white rounded-lg border border-cloud-border">
-                  <span className="text-xs text-content-secondary font-inter block">Full Name</span>
-                  <span className="text-sm font-semibold text-cobalt-950 font-manrope">{user?.name || 'N/A'}</span>
-                </div>
-                <div className="p-3 bg-cloud-white rounded-lg border border-cloud-border">
-                  <span className="text-xs text-content-secondary font-inter block">Email Address</span>
-                  <span className="text-sm font-mono text-cobalt-950 font-mono">{user?.email || 'N/A'}</span>
-                </div>
-                <div className="p-3 bg-cloud-white rounded-lg border border-cloud-border">
-                  <span className="text-xs text-content-secondary font-inter block">Account Status</span>
-                  <span className="inline-flex items-center gap-1.5 mt-0.5">
-                    <span className="w-2 h-2 rounded-full bg-tangerine-600" />
-                    <span className="text-xs font-semibold text-tangerine-900 uppercase font-inter">
-                      {user?.status || 'Active'}
-                    </span>
-                  </span>
-                </div>
-                <div className="p-3 bg-cloud-white rounded-lg border border-cloud-border">
-                  <span className="text-xs text-content-secondary font-inter block">Student Tenancy ID</span>
-                  <span className="text-xs font-mono text-cobalt-800 break-all">{user?.id || 'N/A'}</span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle icon={LogOut}>
-                <h2 className="text-base font-semibold text-cobalt-950 font-manrope">Session Management</h2>
-                <p className="text-xs text-content-secondary font-inter">
-                  Sign out of your current session on this device
-                </p>
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-xs text-content-secondary mb-4 leading-relaxed">
-                Signing out revokes your active token session and clears the secure authentication cookie.
-              </p>
-              <Button variant="danger" size="sm" icon={LogOut} onClick={logout}>
-                Sign Out from UniPilot
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      )}
-
-      {/* Tab 2: BYOK AI Model Keys */}
+      {/* Tab 1: BYOK AI Providers */}
       {activeTab === 'byok' && (
-        <div className="space-y-6">
-          {/* Informational Policy Banner */}
+        <div className="space-y-6 clay-reveal">
           <Alert variant="info" title="Mandatory Per-Student BYOK Architecture">
-            UniPilot AI operates strictly with student-owned credentials. You bring your own API key
-            from Google Gemini, Groq, OpenRouter, OpenAI, or Anthropic. Keys are encrypted at rest with
-            server-side <strong>AES-256-GCM</strong> and never exposed to the browser.
+            UniPilot AI operates strictly with student-owned credentials across Google Gemini, Groq, OpenRouter, OpenAI, and Anthropic. Keys are encrypted at rest with server-side <strong>AES-256-GCM</strong>.
           </Alert>
 
           {loadingByok ? (
-            <div className="py-12 flex justify-center">
+            <div className="clay-surface-ivory py-14 flex justify-center">
               <Spinner label="Loading provider configurations..." />
             </div>
           ) : (
             <>
-              {/* Provider Selection Grid */}
-              <div>
-                <label className="block text-xs font-semibold text-cobalt-900 mb-2 font-inter">
-                  Select AI Provider
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {/* 5-Card Tactile Selector Grid */}
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-clay-forest">
+                    Select AI Provider
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    loading={refreshingModels}
+                    onClick={() => handleRefreshModels(selectedProviderId)}
+                    icon={RefreshCw}
+                  >
+                    Refresh Available Models
+                  </Button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                   {providers.map((prov) => {
                     const isConfigured = userConfigs.some((c) => c.providerId === prov.id);
                     const isActive = activeConfig?.providerId === prov.id;
@@ -570,27 +549,37 @@ export function SettingsPage() {
                         key={prov.id}
                         type="button"
                         onClick={() => handleSelectProvider(prov.id)}
-                        className={`text-left p-4 rounded-xl border transition-all ${
+                        className={`text-left p-4 rounded-[24px] transition-all flex flex-col justify-between gap-2 ${
                           isSelected
-                            ? 'border-tangerine-600 bg-tangerine-50/40 shadow-sm ring-1 ring-tangerine-600'
-                            : 'border-cloud-border bg-cloud-white hover:border-cobalt-400'
+                            ? 'clay-surface-sage ring-2 ring-clay-terracotta/55'
+                            : 'clay-surface-ivory clay-surface-ivory-hover'
                         }`}
                       >
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-sm font-bold text-cobalt-950 font-manrope">{prov.name}</span>
-                          {isActive && (
-                            <Badge variant="tangerine" className="flex items-center gap-1 font-inter">
-                              <Zap className="w-2.5 h-2.5" /> Active
-                            </Badge>
-                          )}
-                          {!isActive && isConfigured && <Badge variant="cobalt">Configured</Badge>}
+                        <div className="space-y-1.5">
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-sm font-extrabold text-clay-forest truncate">
+                              {prov.name}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap gap-1">
+                            {isActive && (
+                              <Badge variant="terracotta" className="text-[9px] px-2 py-0.5">
+                                <Zap className="w-2.5 h-2.5 mr-0.5" /> Active
+                              </Badge>
+                            )}
+                            {!isActive && isConfigured && (
+                              <Badge variant="forest" className="text-[9px] px-2 py-0.5">
+                                Saved
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-clay-olive line-clamp-2">
+                            {prov.description}
+                          </p>
                         </div>
-                        <p className="text-xs text-content-secondary line-clamp-2 mb-2 font-inter">
-                          {prov.description}
-                        </p>
-                        <div className="flex items-center justify-between text-[11px] text-cobalt-700 font-inter">
-                          <span className="font-mono">{prov.defaultModel}</span>
-                          <span className="text-tangerine-600 font-medium">{prov.badgeText}</span>
+
+                        <div className="pt-2 border-t border-clay-forest/10 text-[10px] font-mono text-clay-forest/80 truncate">
+                          {prov.defaultModel}
                         </div>
                       </button>
                     );
@@ -598,7 +587,6 @@ export function SettingsPage() {
                 </div>
               </div>
 
-              {/* Feedback Alert */}
               {feedback && (
                 <Alert
                   variant={feedback.type === 'error' ? 'error' : feedback.type === 'success' ? 'success' : 'info'}
@@ -614,25 +602,25 @@ export function SettingsPage() {
                 </Alert>
               )}
 
-              {/* Active Provider Configuration Box */}
+              {/* Unified Raised Configuration Clay Panel */}
               {currentProvider && (
                 <Card>
                   <CardHeader>
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                       <div>
-                        <div className="flex items-center gap-2">
-                          <h2 className="text-base font-bold text-cobalt-950 font-manrope">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h2 className="text-lg font-extrabold text-clay-forest">
                             Configure {currentProvider.name}
                           </h2>
                           {isActiveSelected ? (
-                            <Badge variant="tangerine">Active Model</Badge>
+                            <Badge variant="terracotta">Active Model</Badge>
                           ) : existingConfigForSelected ? (
-                            <Badge variant="cobalt">Saved</Badge>
+                            <Badge variant="sage">Saved</Badge>
                           ) : (
                             <Badge variant="neutral">Not Configured</Badge>
                           )}
                         </div>
-                        <p className="text-xs text-content-secondary mt-0.5 font-inter">
+                        <p className="text-xs text-clay-olive mt-0.5">
                           {currentProvider.description}
                         </p>
                       </div>
@@ -641,32 +629,31 @@ export function SettingsPage() {
                         href={currentProvider.docUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-tangerine-600 hover:text-tangerine-900 transition self-start sm:self-auto font-inter"
+                        className="clay-pill-ivory px-4 py-2 text-xs inline-flex items-center gap-1.5 self-start sm:self-auto"
                       >
                         <span>Get API Key</span>
-                        <ExternalLink className="w-3.5 h-3.5" />
+                        <ExternalLink className="w-3.5 h-3.5 text-clay-terracotta" />
                       </a>
                     </div>
                   </CardHeader>
 
-                  <CardContent>
-                    {/* Existing Saved Status Banner */}
+                  <CardContent className="space-y-5">
                     {existingConfigForSelected && (
-                      <div className="mb-6 p-4 bg-cloud-white rounded-lg border border-cloud-border space-y-3">
+                      <div className="clay-recessed-ivory p-4 space-y-3">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                           <div>
-                            <span className="text-content-secondary font-inter">Stored Credential: </span>
-                            <span className="font-mono font-semibold text-cobalt-950">
+                            <span className="text-clay-olive">Stored Credential: </span>
+                            <span className="font-mono font-bold text-clay-forest">
                               {existingConfigForSelected.keyHint}
                             </span>
-                            <span className="ml-2 text-content-secondary font-inter">(AES-256-GCM Encrypted)</span>
+                            <span className="ml-2 text-clay-olive">(AES-256-GCM Encrypted)</span>
                           </div>
-                          <div>
-                            <span className="text-content-secondary font-inter">Connection Status: </span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-clay-olive">Status:</span>
                             <Badge
                               variant={
                                 existingConfigForSelected.connectionStatus === 'verified'
-                                  ? 'tangerine'
+                                  ? 'sage'
                                   : existingConfigForSelected.connectionStatus === 'failed'
                                   ? 'warning'
                                   : 'neutral'
@@ -678,76 +665,95 @@ export function SettingsPage() {
                         </div>
 
                         {existingConfigForSelected.lastTestedAt && (
-                          <div className="text-[11px] text-content-secondary font-inter">
+                          <div className="text-[11px] text-clay-olive">
                             Last tested:{' '}
-                            <span className="text-cobalt-900 font-medium">
+                            <span className="text-clay-forest font-semibold">
                               {new Date(existingConfigForSelected.lastTestedAt).toLocaleString()}
                             </span>
                           </div>
                         )}
 
-                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <div className="flex flex-wrap items-center gap-2.5 pt-1">
                           <Button
                             variant="secondary"
                             size="sm"
                             loading={testing}
                             onClick={handleTestConnection}
+                            icon={RefreshCw}
                           >
-                            <RefreshCw className={`w-3.5 h-3.5 mr-1 ${testing ? 'animate-spin' : ''}`} />
                             Test Saved Key
                           </Button>
 
                           {!isActiveSelected && (
-                            <Button variant="outline" size="sm" onClick={handleSetActive}>
-                              <Zap className="w-3.5 h-3.5 mr-1 text-tangerine-600" />
+                            <Button variant="sage" size="sm" onClick={handleSetActive} icon={Zap}>
                               Set as Active Provider
                             </Button>
                           )}
 
                           <Button
-                            variant="danger"
+                            variant="outline"
                             size="sm"
                             loading={deleting}
                             onClick={handleDeleteConfig}
+                            icon={Trash2}
                           >
-                            <Trash2 className="w-3.5 h-3.5 mr-1" />
                             Delete Key
                           </Button>
                         </div>
                       </div>
                     )}
 
-                    {/* Model Selection and Key Entry Form */}
                     <form onSubmit={handleSaveConfig} className="space-y-4">
-                      {/* Model Selector */}
                       <div>
-                        <label className="block text-xs font-semibold text-cobalt-900 mb-1.5 font-inter" htmlFor="model-select">
+                        <label className="block text-xs font-bold text-clay-forest mb-1.5" htmlFor="model-select">
                           Model Identifier
                         </label>
                         <select
                           id="model-select"
                           value={selectedModel}
-                          onChange={(e) => setSelectedModel(e.target.value)}
-                          className="w-full px-3 py-2.5 text-xs bg-cloud-white border border-cloud-border rounded-lg text-content-primary focus:outline-none focus:ring-2 focus:ring-tangerine-600 focus:border-transparent transition"
+                          onChange={(e) => {
+                            setSelectedModel(e.target.value);
+                            setCustomModelId('');
+                          }}
+                          className="w-full px-4 py-2.5 text-xs sm:text-sm clay-recessed-ivory font-semibold text-clay-forest"
                         >
+                          {selectedModel &&
+                            !currentProvider.models.some((m) => m.id === selectedModel) && (
+                              <option value={selectedModel}>
+                                {selectedModel} (Custom / Saved)
+                              </option>
+                            )}
                           {currentProvider.models.map((m) => (
                             <option key={m.id} value={m.id}>
-                              {m.name} ({m.contextWindow}) – {m.id}
+                              {m.name} ({m.contextWindow}) - {m.id}
                             </option>
                           ))}
                         </select>
-                        <p className="mt-1 text-[11px] text-content-secondary font-inter">
+                        <p className="mt-1.5 text-[11px] text-clay-olive">
                           {currentProvider.models.find((m) => m.id === selectedModel)?.description}
                         </p>
                       </div>
 
-                      {/* API Key Input */}
+                      <div>
+                        <label className="block text-xs font-bold text-clay-forest mb-1.5" htmlFor="custom-model-input">
+                          Custom Model ID (Optional)
+                        </label>
+                        <input
+                          id="custom-model-input"
+                          type="text"
+                          value={customModelId}
+                          onChange={(e) => setCustomModelId(e.target.value)}
+                          placeholder={`e.g. ${currentProvider.defaultModel} (overrides dropdown if set)`}
+                          className="w-full px-4 py-2.5 text-xs sm:text-sm clay-recessed-ivory font-mono text-clay-forest placeholder-clay-olive/70"
+                        />
+                      </div>
+
                       <div>
                         <div className="flex items-center justify-between mb-1.5">
-                          <label className="block text-xs font-semibold text-cobalt-900 font-inter" htmlFor="api-key-input">
+                          <label className="block text-xs font-bold text-clay-forest" htmlFor="api-key-input">
                             {existingConfigForSelected ? 'Update Stored API Key (Optional)' : 'API Key Credential'}
                           </label>
-                          <span className="text-[11px] text-content-secondary font-inter">
+                          <span className="text-[11px] text-clay-olive">
                             {existingConfigForSelected ? 'Leave empty to preserve existing key' : 'Never logged or exposed'}
                           </span>
                         </div>
@@ -760,15 +766,15 @@ export function SettingsPage() {
                             onChange={(e) => setApiKeyInput(e.target.value)}
                             placeholder={
                               existingConfigForSelected
-                                ? `•••••••••••••••• (Stored: ${existingConfigForSelected.keyHint})`
+                                ? `Stored: ${existingConfigForSelected.keyHint}`
                                 : `Paste your ${currentProvider.name} API key...`
                             }
-                            className="w-full pl-3 pr-10 py-2.5 text-xs bg-cloud-white border border-cloud-border rounded-lg text-content-primary placeholder-cobalt-400 focus:outline-none focus:ring-2 focus:ring-tangerine-600 focus:border-transparent font-mono transition"
+                            className="w-full pl-4 pr-11 py-2.5 text-xs sm:text-sm clay-recessed-ivory font-mono text-clay-forest placeholder-clay-olive/70"
                           />
                           <button
                             type="button"
                             onClick={() => setShowKey(!showKey)}
-                            className="absolute inset-y-0 right-0 pr-3 flex items-center text-cobalt-400 hover:text-cobalt-950 transition"
+                            className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-clay-olive hover:text-clay-forest"
                             aria-label={showKey ? 'Hide API key' : 'Show API key'}
                           >
                             {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -776,7 +782,6 @@ export function SettingsPage() {
                         </div>
                       </div>
 
-                      {/* Action Buttons */}
                       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-3 pt-2">
                         {apiKeyInput.trim() && (
                           <Button
@@ -785,8 +790,8 @@ export function SettingsPage() {
                             size="sm"
                             loading={testing}
                             onClick={handleTestConnection}
+                            icon={RefreshCw}
                           >
-                            <RefreshCw className={`w-3.5 h-3.5 mr-1 ${testing ? 'animate-spin' : ''}`} />
                             Test Key Before Saving
                           </Button>
                         )}
@@ -797,23 +802,13 @@ export function SettingsPage() {
                           size="sm"
                           loading={saving}
                           disabled={!apiKeyInput.trim() && !existingConfigForSelected}
+                          icon={apiKeyInput.trim() ? Lock : Check}
                         >
-                          {apiKeyInput.trim() ? (
-                            <>
-                              <Lock className="w-3.5 h-3.5 mr-1" />
-                              Save & Encrypt Key
-                            </>
-                          ) : existingConfigForSelected ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 mr-1" />
-                              Update Model Selection
-                            </>
-                          ) : (
-                            <>
-                              <Lock className="w-3.5 h-3.5 mr-1" />
-                              Save & Encrypt Key
-                            </>
-                          )}
+                          {apiKeyInput.trim()
+                            ? 'Save & Encrypt Key'
+                            : existingConfigForSelected
+                            ? 'Update Model Selection'
+                            : 'Save & Encrypt Key'}
                         </Button>
                       </div>
                     </form>
@@ -825,9 +820,9 @@ export function SettingsPage() {
         </div>
       )}
 
-      {/* Tab 3: Google Flow */}
+      {/* Tab 2: Google Flow Studio */}
       {activeTab === 'googleFlow' && (
-        <div className="space-y-6">
+        <div className="space-y-6 clay-reveal">
           {gfFeedback && (
             <Alert
               variant={gfFeedback.type === 'error' ? 'error' : gfFeedback.type === 'success' ? 'success' : gfFeedback.type === 'warning' ? 'warning' : 'info'}
@@ -841,28 +836,25 @@ export function SettingsPage() {
           {loadingGf && !googleFlowStatus ? (
             <Card>
               <CardContent className="flex items-center justify-center py-12">
-                <Spinner size="lg" />
-                <span className="ml-3 text-xs text-content-secondary font-inter">Loading Google Flow status...</span>
+                <Spinner size="lg" label="Loading Google Flow status..." />
               </CardContent>
             </Card>
           ) : (
             <>
-              {/* Main Status & Connection Card */}
               <Card>
                 <CardHeader>
                   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <CardTitle icon={Sparkles}>
                       <div>
-                        <h2 className="text-base font-semibold text-cobalt-950 font-manrope">
+                        <h2 className="text-base font-extrabold text-clay-forest">
                           Google Flow Experimental AI Connection
                         </h2>
-                        <p className="text-xs text-content-secondary font-inter">
-                          Connect your personal Google account to power visual workflows and academic image generation.
+                        <p className="text-xs text-clay-olive">
+                          Connect your personal Google account to power Image Studio and visual workflows.
                         </p>
                       </div>
                     </CardTitle>
 
-                    {/* Status Badge */}
                     <div className="flex items-center gap-2">
                       {googleFlowStatus?.status === 'connected' && (
                         <Badge variant="success">
@@ -870,191 +862,147 @@ export function SettingsPage() {
                         </Badge>
                       )}
                       {googleFlowStatus?.status === 'launching_browser' && (
-                        <Badge variant="warning">
-                          <Spinner size="xs" className="mr-1" /> Launching Browser...
-                        </Badge>
+                        <Badge variant="warning">Launching Browser...</Badge>
                       )}
                       {(googleFlowStatus?.status === 'awaiting_manual_login' || googleFlowStatus?.status === 'connecting' || connectingGf) && (
-                        <Badge variant="warning">
-                          <Spinner size="xs" className="mr-1" /> Manual Sign-In...
-                        </Badge>
+                        <Badge variant="warning">Manual Sign-In...</Badge>
                       )}
                       {googleFlowStatus?.status === 'verifying' && (
-                        <Badge variant="warning">
-                          <Spinner size="xs" className="mr-1" /> Verifying...
-                        </Badge>
+                        <Badge variant="warning">Verifying...</Badge>
                       )}
-                      {googleFlowStatus?.status === 'launch_failed' && (
-                        <Badge variant="danger">
-                          <AlertTriangle className="w-3 h-3 mr-1" /> Launch Failed
-                        </Badge>
-                      )}
-                      {(googleFlowStatus?.status === 'authentication_failed' || googleFlowStatus?.status === 'error') && (
-                        <Badge variant="danger">
-                          <AlertTriangle className="w-3 h-3 mr-1" /> Authentication Failed
-                        </Badge>
-                      )}
-                      {googleFlowStatus?.status === 'expired' && (
-                        <Badge variant="danger">
-                          <AlertTriangle className="w-3 h-3 mr-1" /> Session Expired
+                      {['launch_failed', 'authentication_failed', 'error', 'expired'].includes(googleFlowStatus?.status) && (
+                        <Badge variant="error">
+                          <AlertTriangle className="w-3 h-3 mr-1" /> {googleFlowStatus.status.replace('_', ' ')}
                         </Badge>
                       )}
                       {(!googleFlowStatus || googleFlowStatus?.status === 'disconnected') && !connectingGf && (
-                        <Badge variant="neutral">
-                          Disconnected
-                        </Badge>
+                        <Badge variant="neutral">Disconnected</Badge>
                       )}
                     </div>
                   </div>
                 </CardHeader>
 
                 <CardContent className="space-y-6">
-                  {/* State 1: Disconnected */}
                   {(!googleFlowStatus || googleFlowStatus?.status === 'disconnected') && !connectingGf && (
                     <div className="space-y-5">
-                      <div className="bg-cloud-offWhite border border-cloud-border rounded-xl p-5">
-                        <div className="flex items-start gap-3">
-                          <div className="p-2.5 bg-cobalt-50 text-cobalt-700 rounded-lg">
-                            <Globe className="w-5 h-5" />
-                          </div>
-                          <div>
-                            <h3 className="text-sm font-semibold text-cobalt-950 font-manrope">
-                              Manual Desktop Authentication
-                            </h3>
-                            <p className="text-xs text-content-secondary font-inter mt-1 leading-relaxed">
-                              When you click <strong>Connect Google Account</strong>, an authentic Google Chrome window opens on your Windows desktop with an isolated student profile. You sign into your Google account directly and complete any Two-Step Verification (2FA) or security prompts yourself.
-                            </p>
-                          </div>
+                      <div className="clay-recessed-ivory p-5 flex items-start gap-3.5">
+                        <div className="w-10 h-10 clay-squircle-forest flex items-center justify-center flex-shrink-0">
+                          <Globe className="w-5 h-5 text-clay-sage" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-bold text-clay-forest">
+                            Manual Desktop Authentication
+                          </h3>
+                          <p className="text-xs text-clay-olive mt-1 leading-relaxed">
+                            Clicking <strong>Connect Google Account</strong> opens a dedicated Chrome window with an isolated student profile so you can sign in directly and complete 2FA safely.
+                          </p>
                         </div>
                       </div>
 
                       <div className="flex items-center justify-between pt-2">
-                        <span className="text-xs text-content-secondary font-inter">
+                        <span className="text-xs text-clay-olive font-medium">
                           No Google account connected
                         </span>
                         <Button
                           variant="primary"
                           onClick={handleConnectGoogleFlow}
                           disabled={connectingGf}
+                          icon={Sparkles}
                         >
-                          <Sparkles className="w-4 h-4 mr-1.5" />
                           Connect Google Account
                         </Button>
                       </div>
                     </div>
                   )}
 
-                  {/* State 2: Launching Browser */}
                   {googleFlowStatus?.status === 'launching_browser' && (
-                    <div className="space-y-5">
-                      <div className="bg-tangerine-50/60 border border-tangerine-200 rounded-xl p-6 text-center space-y-4">
-                        <div className="inline-flex p-3 bg-white rounded-full shadow-sm text-tangerine-600 animate-pulse">
-                          <Laptop className="w-6 h-6" />
-                        </div>
-                        <div>
-                          <h3 className="text-sm font-bold text-cobalt-950 font-manrope">
-                            Launching Google Chrome...
-                          </h3>
-                          <p className="text-xs text-content-secondary font-inter mt-1.5 max-w-lg mx-auto">
-                            Starting your installed Google Chrome browser with a dedicated isolated profile.
-                          </p>
-                        </div>
-                        <div className="flex items-center justify-center gap-2 text-xs text-tangerine-700 font-medium">
-                          <Spinner size="sm" />
-                          <span>Preparing browser process...</span>
-                        </div>
+                    <div className="clay-surface-sage p-6 text-center space-y-4">
+                      <div className="w-12 h-12 mx-auto clay-squircle-forest flex items-center justify-center animate-pulse">
+                        <Laptop className="w-6 h-6 text-clay-sage" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-bold text-clay-forest">Launching Google Chrome...</h3>
+                        <p className="text-xs text-clay-forest/80 mt-1">
+                          Starting your installed Google Chrome browser with a dedicated isolated profile.
+                        </p>
                       </div>
                     </div>
                   )}
 
-                  {/* State 3: Awaiting Manual Login (in-progress) */}
-                  {(googleFlowStatus?.status === 'awaiting_manual_login' || googleFlowStatus?.status === 'connecting' || connectingGf) && googleFlowStatus?.status !== 'launching_browser' && (
-                    <div className="space-y-5">
-                      <div className="bg-tangerine-50/60 border border-tangerine-200 rounded-xl p-6 text-center space-y-4">
-                        <div className="inline-flex p-3 bg-white rounded-full shadow-sm text-tangerine-600 animate-pulse">
-                          <Laptop className="w-6 h-6" />
+                  {(googleFlowStatus?.status === 'awaiting_manual_login' || googleFlowStatus?.status === 'connecting' || connectingGf) &&
+                    googleFlowStatus?.status !== 'launching_browser' && (
+                      <div className="clay-surface-sage p-6 text-center space-y-4">
+                        <div className="w-12 h-12 mx-auto clay-squircle-forest flex items-center justify-center animate-pulse">
+                          <Laptop className="w-6 h-6 text-clay-sage" />
                         </div>
                         <div>
-                          <h3 className="text-sm font-bold text-cobalt-950 font-manrope">
-                            Manual Sign-In in Progress
-                          </h3>
-                          <p className="text-xs text-content-secondary font-inter mt-1.5 max-w-lg mx-auto">
-                            A Google Chrome window has opened on your Windows desktop. Please navigate to that window, sign into your Google account, and complete any Two-Step Verification (2FA) or security prompts.
+                          <h3 className="text-sm font-bold text-clay-forest">Manual Sign-In in Progress</h3>
+                          <p className="text-xs text-clay-forest/80 mt-1 max-w-lg mx-auto">
+                            Complete your Google sign-in and any 2FA prompts in the opened Chrome window.
                           </p>
                         </div>
-
-                        <div className="flex items-center justify-center gap-2 text-xs text-tangerine-700 font-medium">
-                          <Spinner size="sm" />
-                          <span>Waiting for authentication completion (up to 3 minutes)...</span>
-                        </div>
-
                         <div className="flex items-center justify-center gap-3 pt-2">
                           <Button
                             variant="primary"
                             size="sm"
                             loading={verifyingGf}
                             onClick={() => handleVerifyGoogleFlow(true)}
+                            icon={CheckCircle2}
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
                             Verify Connection Now
                           </Button>
                           <Button
                             variant="outline"
                             size="sm"
                             onClick={handleCancelGoogleFlow}
+                            icon={XCircle}
                           >
-                            <XCircle className="w-3.5 h-3.5 mr-1" />
                             Cancel Authentication
                           </Button>
                         </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
-                  {/* State 4: Connected */}
                   {googleFlowStatus?.status === 'connected' && !connectingGf && (
                     <div className="space-y-5">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="p-4 bg-cloud-offWhite border border-cloud-border rounded-xl">
-                          <span className="text-[11px] font-semibold text-content-secondary uppercase tracking-wider block mb-1">
+                        <div className="clay-recessed-ivory p-4">
+                          <span className="text-[11px] font-bold text-clay-olive uppercase tracking-wider block mb-1">
                             Connected Account
                           </span>
-                          <span className="text-xs font-semibold text-cobalt-950 font-mono">
+                          <span className="text-xs font-bold text-clay-forest font-mono">
                             {googleFlowStatus.accountEmail || 'Google User Session'}
                           </span>
                         </div>
-
-                        <div className="p-4 bg-cloud-offWhite border border-cloud-border rounded-xl">
-                          <span className="text-[11px] font-semibold text-content-secondary uppercase tracking-wider block mb-1">
+                        <div className="clay-recessed-ivory p-4">
+                          <span className="text-[11px] font-bold text-clay-olive uppercase tracking-wider block mb-1">
                             Connected Since
                           </span>
-                          <span className="text-xs text-cobalt-950 font-inter">
+                          <span className="text-xs font-semibold text-clay-forest">
                             {googleFlowStatus.connectedAt ? new Date(googleFlowStatus.connectedAt).toLocaleString() : 'Active session'}
                           </span>
                         </div>
-
-                        <div className="p-4 bg-cloud-offWhite border border-cloud-border rounded-xl">
-                          <span className="text-[11px] font-semibold text-content-secondary uppercase tracking-wider block mb-1">
+                        <div className="clay-recessed-ivory p-4">
+                          <span className="text-[11px] font-bold text-clay-olive uppercase tracking-wider block mb-1">
                             Last Verified
                           </span>
-                          <span className="text-xs text-cobalt-950 font-inter">
+                          <span className="text-xs font-semibold text-clay-forest">
                             {googleFlowStatus.lastVerifiedAt ? new Date(googleFlowStatus.lastVerifiedAt).toLocaleString() : 'Recently'}
                           </span>
                         </div>
-
-                        <div className="p-4 bg-cloud-offWhite border border-cloud-border rounded-xl">
-                          <span className="text-[11px] font-semibold text-content-secondary uppercase tracking-wider block mb-1">
+                        <div className="clay-recessed-ivory p-4">
+                          <span className="text-[11px] font-bold text-clay-olive uppercase tracking-wider block mb-1">
                             Credential Security
                           </span>
-                          <span className="text-xs text-tangerine-700 font-medium flex items-center gap-1.5">
+                          <span className="text-xs text-clay-terracottaDeep font-bold flex items-center gap-1.5">
                             <Lock className="w-3.5 h-3.5" />
                             Dedicated Isolated Profile
                           </span>
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between pt-3 border-t border-cloud-border">
-                        <span className="text-xs text-content-secondary font-inter">
+                      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-clay-forest/10">
+                        <span className="text-xs text-clay-olive">
                           Dedicated profile persists across restarts. No personal cookies accessed.
                         </span>
                         <div className="flex items-center gap-3">
@@ -1063,8 +1011,8 @@ export function SettingsPage() {
                             size="sm"
                             loading={verifyingGf}
                             onClick={() => handleVerifyGoogleFlow(true)}
+                            icon={RefreshCw}
                           >
-                            <RefreshCw className={`w-3.5 h-3.5 mr-1 ${verifyingGf ? 'animate-spin' : ''}`} />
                             Re-verify Status
                           </Button>
                           <Button
@@ -1072,8 +1020,8 @@ export function SettingsPage() {
                             size="sm"
                             loading={loadingGf}
                             onClick={handleDisconnectGoogleFlow}
+                            icon={LogOut}
                           >
-                            <LogOut className="w-3.5 h-3.5 mr-1" />
                             Disconnect Account
                           </Button>
                         </div>
@@ -1081,151 +1029,35 @@ export function SettingsPage() {
                     </div>
                   )}
 
-                  {/* State 5: Launch Failed */}
-                  {googleFlowStatus?.status === 'launch_failed' && !connectingGf && (
-                    <div className="space-y-4">
-                      <div className="p-4 bg-red-50/70 border border-red-200 rounded-xl">
-                        <div className="flex items-start gap-3">
-                          <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
+                  {['launch_failed', 'authentication_failed', 'error', 'expired'].includes(googleFlowStatus?.status) &&
+                    !connectingGf && (
+                      <div className="space-y-4">
+                        <div className="clay-recessed-ivory p-4 flex items-start gap-3">
+                          <ShieldAlert className="w-5 h-5 text-clay-terracottaDeep flex-shrink-0 mt-0.5" />
                           <div>
-                            <h3 className="text-xs font-semibold text-red-900 font-manrope">
-                              Google Chrome Could Not Be Launched
+                            <h3 className="text-xs font-bold text-clay-forest">
+                              {googleFlowStatus.status === 'expired'
+                                ? 'Google Session Has Expired'
+                                : 'Authentication Did Not Complete'}
                             </h3>
-                            <p className="text-xs text-red-700 font-inter mt-1">
-                              {googleFlowStatus.lastErrorCode === 'CHROME_NOT_FOUND'
-                                ? 'Google Chrome executable was not found on your system. Please install Google Chrome to use Google Flow.'
-                                : googleFlowStatus.lastErrorCode === 'PROCESS_EXITED_IMMEDIATELY'
-                                ? 'The Google Chrome process terminated immediately upon startup. Stale lock files may have been cleared; please retry.'
-                                : `Browser launch failed: ${googleFlowStatus.lastErrorCode || 'Unknown error'}. Please verify Chrome is installed and retry.`}
+                            <p className="text-xs text-clay-terracottaDeep mt-1">
+                              {googleFlowStatus.status === 'expired'
+                                ? 'Session Expired. Please reconnect your Google account to continue using Google Flow.'
+                                : `Status: ${googleFlowStatus.status.replace('_', ' ')}${googleFlowStatus.lastErrorCode ? ` (${googleFlowStatus.lastErrorCode})` : ''}`}
                             </p>
                           </div>
                         </div>
-                      </div>
 
-                      <div className="flex justify-end gap-3 pt-2">
-                        <Button
-                          variant="outline"
-                          onClick={handleDisconnectGoogleFlow}
-                        >
-                          Reset
-                        </Button>
-                        <Button
-                          variant="primary"
-                          onClick={handleConnectGoogleFlow}
-                        >
-                          <RefreshCw className="w-4 h-4 mr-1.5" />
-                          Retry Connection
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* State 6: Authentication Failed */}
-                  {(googleFlowStatus?.status === 'authentication_failed' || googleFlowStatus?.status === 'error') && !connectingGf && (
-                    <div className="space-y-4">
-                      <div className="p-4 bg-red-50/70 border border-red-200 rounded-xl">
-                        <div className="flex items-start gap-3">
-                          <ShieldAlert className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-                          <div>
-                            <h3 className="text-xs font-semibold text-red-900 font-manrope">
-                              Authentication Did Not Complete
-                            </h3>
-                            <p className="text-xs text-red-700 font-inter mt-1">
-                              {googleFlowStatus.lastErrorCode === 'TIMEOUT'
-                                ? 'The authentication attempt timed out before Google sign-in was completed.'
-                                : googleFlowStatus.lastErrorCode === 'USER_CANCELLED'
-                                ? 'The authentication process was cancelled.'
-                                : `Google sign-in could not be verified (${googleFlowStatus.lastErrorCode || 'INCOMPLETE'}). Please complete sign-in and click retry.`}
-                            </p>
-                          </div>
+                        <div className="flex justify-end gap-3">
+                          <Button variant="outline" size="sm" onClick={handleDisconnectGoogleFlow}>
+                            Reset
+                          </Button>
+                          <Button variant="primary" size="sm" onClick={handleConnectGoogleFlow} icon={RefreshCw}>
+                            {googleFlowStatus.status === 'expired' ? 'Reconnect Google Account' : 'Retry Connection'}
+                          </Button>
                         </div>
                       </div>
-
-                      <div className="flex justify-end gap-3 pt-2">
-                        <Button
-                          variant="outline"
-                          onClick={handleDisconnectGoogleFlow}
-                        >
-                          Reset
-                        </Button>
-                        <Button
-                          variant="primary"
-                          onClick={handleConnectGoogleFlow}
-                        >
-                          <RefreshCw className="w-4 h-4 mr-1.5" />
-                          Retry Connection
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* State 7: Expired */}
-                  {googleFlowStatus?.status === 'expired' && !connectingGf && (
-                    <div className="space-y-4">
-                      <div className="p-4 bg-red-50/70 border border-red-200 rounded-xl">
-                        <div className="flex items-start gap-3">
-                          <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-                          <div>
-                            <h3 className="text-xs font-semibold text-red-900 font-manrope">
-                              Google Session Has Expired
-                            </h3>
-                            <p className="text-xs text-red-700 font-inter mt-1">
-                              Google session cookies have expired or were invalidated. Please reconnect your account to continue using Google Flow features.
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex justify-end pt-2">
-                        <Button
-                          variant="primary"
-                          onClick={handleConnectGoogleFlow}
-                        >
-                          <RefreshCw className="w-4 h-4 mr-1.5" />
-                          Reconnect Google Account
-                        </Button>
-                      </div>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Security & Privacy Card */}
-              <Card>
-                <CardHeader>
-                  <CardTitle icon={ShieldCheck}>
-                    <h3 className="text-sm font-semibold text-cobalt-950 font-manrope">
-                      Security & Privacy Architecture
-                    </h3>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ul className="space-y-2.5 text-xs text-content-secondary font-inter">
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-tangerine-600 flex-shrink-0 mt-0.5" />
-                      <span>
-                        <strong>No Password Stored:</strong> UniPilot never asks for or stores your Google password. Authentication happens directly in Google's official sign-in page.
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-tangerine-600 flex-shrink-0 mt-0.5" />
-                      <span>
-                        <strong>Student-Controlled Verification:</strong> You complete all 2FA, passkeys, or CAPTCHA challenges yourself in the visible browser window.
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-tangerine-600 flex-shrink-0 mt-0.5" />
-                      <span>
-                        <strong>Encrypted Session Storage:</strong> Session cookies are encrypted using AES-256-GCM and stored only for your isolated student account.
-                      </span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckCircle2 className="w-4 h-4 text-tangerine-600 flex-shrink-0 mt-0.5" />
-                      <span>
-                        <strong>Instant Revocation:</strong> Clicking "Disconnect Account" immediately clears all stored session data from the server.
-                      </span>
-                    </li>
-                  </ul>
+                    )}
                 </CardContent>
               </Card>
             </>
@@ -1233,48 +1065,163 @@ export function SettingsPage() {
         </div>
       )}
 
-      {/* Tab 4: Security & Session */}
-      {activeTab === 'security' && (
-        <div className="space-y-6">
+      {/* Tab 3: Profile */}
+      {activeTab === 'profile' && (
+        <div className="space-y-6 clay-reveal">
           <Card>
             <CardHeader>
-              <CardTitle icon={ShieldCheck}>
-                <h2 className="text-base font-semibold text-cobalt-950 font-manrope">Security Policies & Guardrails</h2>
-                <p className="text-xs text-content-secondary font-inter">
-                  Audited Phase 2 & Phase 4 authentication and data protection guarantees
+              <CardTitle icon={User}>
+                <h2 className="text-base font-extrabold text-clay-forest">Student Profile Information</h2>
+                <p className="text-xs text-clay-olive">
+                  Account details registered in the UniPilot database
                 </p>
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <ul className="space-y-3 text-xs text-content-secondary font-inter">
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-tangerine-600 flex-shrink-0 mt-0.5" />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="clay-recessed-ivory p-4">
+                  <span className="text-xs text-clay-olive block mb-0.5">Full Name</span>
+                  <span className="text-sm font-bold text-clay-forest">{user?.name || 'N/A'}</span>
+                </div>
+                <div className="clay-recessed-ivory p-4">
+                  <span className="text-xs text-clay-olive block mb-0.5">Email Address</span>
+                  <span className="text-sm font-mono font-bold text-clay-forest">{user?.email || 'N/A'}</span>
+                </div>
+                <div className="clay-recessed-ivory p-4">
+                  <span className="text-xs text-clay-olive block mb-0.5">Account Status</span>
+                  <span className="inline-flex items-center gap-1.5 mt-0.5">
+                    <span className="w-2.5 h-2.5 rounded-full bg-clay-terracotta" />
+                    <span className="text-xs font-extrabold text-clay-forest uppercase">
+                      {user?.status || 'Active'}
+                    </span>
+                  </span>
+                </div>
+                <div className="clay-recessed-ivory p-4">
+                  <span className="text-xs text-clay-olive block mb-0.5">Student Tenancy ID</span>
+                  <span className="text-xs font-mono text-clay-forest break-all">{user?.id || 'N/A'}</span>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Image Style Memory (Phase 4) */}
+          <Card>
+            <CardHeader>
+              <CardTitle icon={Sparkles}>
+                <h2 className="text-base font-extrabold text-clay-forest">Image Style Memory</h2>
+                <p className="text-xs text-clay-olive">
+                  Persistent visual preferences automatically applied by the AI Academic Assistant
+                </p>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {imageMemoryMsg && (
+                <Alert variant="success" dismissible onDismiss={() => setImageMemoryMsg('')}>
+                  {imageMemoryMsg}
+                </Alert>
+              )}
+              <textarea
+                rows={4}
+                maxLength={1500}
+                value={imageInstructions}
+                onChange={(e) => setImageInstructions(e.target.value)}
+                placeholder="No saved visual preferences yet. Give feedback on generated images in AI Academic Assistant or type rules here (e.g., 'Always use clean minimal vector diagrams with dark labels')."
+                className="w-full clay-recessed-ivory p-3.5 text-xs sm:text-sm text-clay-forest placeholder-clay-olive/70 resize-y"
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={savingImageMemory || !imageInstructions}
+                  onClick={async () => {
+                    setSavingImageMemory(true);
+                    try {
+                      await imageJobService.updateImageInstructions('');
+                      setImageInstructions('');
+                      setImageMemoryMsg('Image Style Memory cleared.');
+                    } finally {
+                      setSavingImageMemory(false);
+                    }
+                  }}
+                >
+                  Clear Memory
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={savingImageMemory}
+                  onClick={async () => {
+                    setSavingImageMemory(true);
+                    try {
+                      const res = await imageJobService.updateImageInstructions(imageInstructions);
+                      setImageInstructions(res.imageInstructions || '');
+                      setImageMemoryMsg('Image Style Memory saved.');
+                    } finally {
+                      setSavingImageMemory(false);
+                    }
+                  }}
+                >
+                  Save Image Instructions
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle icon={LogOut}>
+                <h2 className="text-base font-extrabold text-clay-forest">Session Management</h2>
+                <p className="text-xs text-clay-olive">Sign out of your current session on this device</p>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-xs text-clay-olive mb-4 leading-relaxed">
+                Signing out revokes your active token session and clears the secure authentication cookie.
+              </p>
+              <Button variant="danger" size="sm" icon={LogOut} onClick={logout}>
+                Sign Out from UniPilot
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Tab 4: Security */}
+      {activeTab === 'security' && (
+        <div className="space-y-6 clay-reveal">
+          <Card>
+            <CardHeader>
+              <CardTitle icon={ShieldCheck}>
+                <h2 className="text-base font-extrabold text-clay-forest">Security Policies & Guardrails</h2>
+                <p className="text-xs text-clay-olive">
+                  Authentication, BYOK encryption, and data protection guarantees
+                </p>
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul className="space-y-3 text-xs text-clay-olive">
+                <li className="clay-recessed-ivory p-3.5 flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-clay-terracotta flex-shrink-0 mt-0.5" />
                   <span>
-                    <strong>AES-256-GCM Credential Encryption:</strong> BYOK API keys are encrypted at rest with a 256-bit master key held strictly outside the database. Decryption is performed in memory only at the time of model execution.
+                    <strong className="text-clay-forest">AES-256-GCM Credential Encryption:</strong> BYOK API keys are encrypted at rest with a 256-bit master key held strictly outside the database.
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-tangerine-600 flex-shrink-0 mt-0.5" />
+                <li className="clay-recessed-ivory p-3.5 flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-clay-terracotta flex-shrink-0 mt-0.5" />
                   <span>
-                    <strong>Zero-Secret Frontend Exposure:</strong> Plaintext API keys and ciphertext payloads are never returned to client applications, eliminating client-side memory scraping.
+                    <strong className="text-clay-forest">Zero-Secret Frontend Exposure:</strong> Plaintext API keys and ciphertext payloads are never returned to client applications.
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-tangerine-600 flex-shrink-0 mt-0.5" />
+                <li className="clay-recessed-ivory p-3.5 flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-clay-terracotta flex-shrink-0 mt-0.5" />
                   <span>
-                    <strong>Strict Per-Student Tenancy:</strong> Each authenticated student uses their own provider configuration. No shared developer keys or silent fallbacks exist.
+                    <strong className="text-clay-forest">HTTP-only Cookie Session:</strong> Tokens are stored in browser HTTP-only cookies with SameSite protection.
                   </span>
                 </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-tangerine-600 flex-shrink-0 mt-0.5" />
+                <li className="clay-recessed-ivory p-3.5 flex items-start gap-2.5">
+                  <CheckCircle2 className="w-4 h-4 text-clay-terracotta flex-shrink-0 mt-0.5" />
                   <span>
-                    <strong>HTTP-only Cookie Session:</strong> Tokens are stored in browser HTTP-only cookies with SameSite protection, eliminating XSS token theft.
-                  </span>
-                </li>
-                <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="w-4 h-4 text-tangerine-600 flex-shrink-0 mt-0.5" />
-                  <span>
-                    <strong>Instant Token Revocation:</strong> Logout increments your user's <code className="bg-cloud-white px-1 py-0.5 rounded text-cobalt-900 font-mono">tokenVersion</code> in MongoDB, immediately invalidating any previous JWT tokens.
+                    <strong className="text-clay-forest">Instant Token Revocation:</strong> Logout increments your user's <code className="bg-white/70 px-1.5 py-0.5 rounded font-mono text-clay-forest">tokenVersion</code> in MongoDB.
                   </span>
                 </li>
               </ul>

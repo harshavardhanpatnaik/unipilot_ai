@@ -11,8 +11,8 @@ const sizeClasses = {
 export function Spinner({ size = 'md', className = '', label = 'Loading...' }) {
   return (
     <div className={`flex flex-col items-center justify-center gap-3 ${className}`} role="status">
-      <Loader2 className={`animate-spin text-tangerine-600 ${sizeClasses[size]}`} />
-      {label && <p className="text-xs font-medium text-content-secondary">{label}</p>}
+      <Loader2 className={`animate-spin text-clay-terracotta ${sizeClasses[size]}`} />
+      {label && <p className="text-xs font-semibold text-clay-olive">{label}</p>}
       <span className="sr-only">Loading</span>
     </div>
   );
@@ -28,4 +28,3 @@ export function PageSpinner({ label = 'Loading...' }) {
 }
 
 export default Spinner;
-

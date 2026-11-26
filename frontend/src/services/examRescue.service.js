@@ -3,11 +3,13 @@ import apiClient from './api.js';
 /**
  * Exam Rescue Service for Frontend
  *
- * Implements LangGraph analysis invocation, study plan retrieval,
- * milestone progress toggles, practice MCQ tests, and evaluation reports.
+ * Implements LangGraph analysis invocation (with 120s timeout for multi-PDF analysis),
+ * study plan retrieval, milestone progress toggles, practice MCQ tests, and evaluation reports.
  */
 export async function runAnalysis(payload) {
-  const response = await apiClient.post('/exam-rescue/analyze', payload);
+  const response = await apiClient.post('/exam-rescue/analyze', payload, {
+    timeout: 120000,
+  });
   return response.data;
 }
 
@@ -31,12 +33,16 @@ export async function updateScheduleProgress(planId, scheduleId, completed = tru
 }
 
 export async function generateQuiz(payload) {
-  const response = await apiClient.post('/exam-rescue/quiz/generate', payload);
+  const response = await apiClient.post('/exam-rescue/quiz/generate', payload, {
+    timeout: 120000,
+  });
   return response.data;
 }
 
 export async function submitQuiz(payload) {
-  const response = await apiClient.post('/exam-rescue/quiz/submit', payload);
+  const response = await apiClient.post('/exam-rescue/quiz/submit', payload, {
+    timeout: 60000,
+  });
   return response.data;
 }
 
@@ -60,4 +66,3 @@ export default {
   getQuiz,
   getQuizzesBySubject,
 };
-

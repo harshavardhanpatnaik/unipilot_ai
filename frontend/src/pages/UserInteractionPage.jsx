@@ -9,22 +9,19 @@ import {
   ThumbsDown,
   Copy,
   Check,
-  RotateCcw,
   Sparkles,
-  BookOpen,
   FileText,
-  AlertCircle,
-  Clock,
-  Layers,
   Image,
-  ExternalLink,
   ShieldAlert,
   Download,
   Info,
+  Paperclip,
+  PanelLeftOpen,
 } from 'lucide-react';
 import conversationService from '../services/conversation.service.js';
 import lectureLearningService from '../services/lectureLearning.service.js';
 import subjectService from '../services/subject.service.js';
+import imageJobService from '../services/imageJob.service.js';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/Card.jsx';
 import Button from '../components/ui/Button.jsx';
 import Badge from '../components/ui/Badge.jsx';
@@ -33,19 +30,10 @@ import Modal from '../components/ui/Modal.jsx';
 import Spinner from '../components/ui/Spinner.jsx';
 import EmptyState from '../components/ui/EmptyState.jsx';
 import MermaidViewer from '../components/MermaidViewer.jsx';
+import ClayMarkdown from '../components/ui/ClayMarkdown.jsx';
+import ChatImageCard from '../components/image/ChatImageCard.jsx';
 import { BotAvatar } from 'bot-avatars';
 
-/**
- * Safely parses and extracts user-facing message text from raw response content.
- * Handles:
- * - Plain markdown strings
- * - JSON responses (e.g. {"message": "...", "availableCommands": [...]})
- * - Structured responses (e.g. {"response": "...", "definitionSource": "..."})
- * - Markdown code blocks containing JSON
- * - Objects or error payloads
- *
- * Preserves technical metadata internally without polluting the visible chat prose.
- */
 export function parseMessageContent(rawContent) {
   if (rawContent == null) return { text: '', metadata: null };
 
@@ -88,9 +76,7 @@ export function parseMessageContent(rawContent) {
       let jsonStr = trimmed;
       if (trimmed.startsWith('```')) {
         const match = trimmed.match(/^```(?:json)?\s*(\{[\s\S]*?\})\s*```$/i);
-        if (match) {
-          jsonStr = match[1];
-        }
+        if (match) jsonStr = match[1];
       }
       const parsed = JSON.parse(jsonStr);
       if (parsed && typeof parsed === 'object') {
@@ -117,25 +103,14 @@ export function parseMessageContent(rawContent) {
           return { text: primaryText.trim(), metadata: Object.keys(metadata).length > 0 ? metadata : null };
         }
       }
-    } catch (_) {
-      // Not valid JSON, return as plain text
+    } catch {
+      // Plain text fallback
     }
   }
 
   return { text: rawContent, metadata: null };
 }
 
-/**
- * User Interaction - Your AI Academic Assistant Workspace
- *
- * Implements prompts/REQUIREMENTS.md & ERROR_03 Part G & H:
- * - Dedicated full workspace for student-AI academic collaboration.
- * - Persistent conversation history, renaming, clearing, and deletion.
- * - Academic grounding to student's own Subjects or Learning Sessions.
- * - Source-grounded answers with citations (filename, page/slide).
- * - Helpful / Unhelpful feedback controls.
- * - Playwright / Google Flow image generation workflow with 2FA human approval and fallbacks.
- */
 export function UserInteractionPage() {
   const [conversations, setConversations] = useState([]);
   const [activeConversationId, setActiveConversationId] = useState(null);
@@ -145,38 +120,44 @@ export function UserInteractionPage() {
   const [inputQuery, setInputQuery] = useState('');
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [showHistory, setShowHistory] = useState(true);
 
-  // Context selection states
-  const [contextType, setContextType] = useState('general'); // 'general' | 'subject' | 'session'
+  const [contextType, setContextType] = useState('general');
   const [contextId, setContextId] = useState('');
   const [contextTitle, setContextTitle] = useState('General Academic');
   const [subjectsList, setSubjectsList] = useState([]);
   const [sessionsList, setSessionsList] = useState([]);
 
-  // Modals & UI controls
   const [renameModalOpen, setRenameModalOpen] = useState(false);
   const [renameTitle, setRenameTitle] = useState('');
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [copiedMsgId, setCopiedMsgId] = useState(null);
 
-  // Image job active tracking
   const [activeImageJob, setActiveImageJob] = useState(null);
   const [approvingJob, setApprovingJob] = useState(false);
 
-  const messagesEndRef = useRef(null);
+  // Persistent Image Style Memory Modal state
+  const [imageMemoryOpen, setImageMemoryOpen] = useState(false);
+  const [imageInstructions, setImageInstructions] = useState('');
+  const [savingInstructions, setSavingInstructions] = useState(false);
+
+  const chatScrollRef = useRef(null);
   const textareaRef = useRef(null);
 
-  // Auto-scroll to latest message
   const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (chatScrollRef.current) {
+      chatScrollRef.current.scrollTo({
+        top: chatScrollRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
   };
 
   useEffect(() => {
     scrollToBottom();
   }, [currentConversation?.messages, sending, activeImageJob]);
 
-  // Load user's conversations and academic subjects/sessions on mount
   useEffect(() => {
     loadInitialData();
   }, []);
@@ -186,12 +167,14 @@ export function UserInteractionPage() {
       setLoading(true);
       setError('');
 
-      const [convs, subjects, sessions] = await Promise.all([
+      const [convs, subjects, sessions, imgInstr] = await Promise.all([
         conversationService.getUserConversations().catch(() => []),
         subjectService.getSubjects().catch(() => []),
         lectureLearningService.getSessions().catch(() => []),
+        imageJobService.getImageInstructions().catch(() => ({ imageInstructions: '' })),
       ]);
 
+      setImageInstructions(imgInstr?.imageInstructions || '');
       setConversations(convs);
       setSubjectsList(subjects);
       setSessionsList(sessions);
@@ -199,7 +182,6 @@ export function UserInteractionPage() {
       if (convs.length > 0) {
         selectConversation(convs[0]._id);
       } else {
-        // Create an initial default conversation if none exist
         await handleNewConversation('General Academic');
       }
     } catch (err) {
@@ -209,7 +191,6 @@ export function UserInteractionPage() {
     }
   };
 
-  // Fetch full conversation details when active conversation changes
   const selectConversation = async (convId) => {
     try {
       setActiveConversationId(convId);
@@ -220,7 +201,6 @@ export function UserInteractionPage() {
       setContextId(fullConv.contextId || '');
       setContextTitle(fullConv.contextTitle || 'General Academic');
 
-      // Check if last message has an active image job
       const lastMsgWithJob = [...fullConv.messages].reverse().find((m) => m.imageJobId);
       if (lastMsgWithJob?.imageJobId) {
         checkImageJobStatus(lastMsgWithJob.imageJobId);
@@ -263,7 +243,6 @@ export function UserInteractionPage() {
     setSending(true);
     setError('');
 
-    // Optimistically update conversation UI with user message
     const tempUserMsg = {
       _id: `temp_${Date.now()}`,
       role: 'user',
@@ -279,12 +258,9 @@ export function UserInteractionPage() {
 
     try {
       const res = await conversationService.sendMessage(activeConversationId, query);
-
-      // Refresh full conversation to sync persistent IDs and citations
       const updated = await conversationService.getConversation(activeConversationId);
       setCurrentConversation(updated);
 
-      // Update sidebar title if conversation was renamed
       if (res.conversationTitle) {
         setConversations((prev) =>
           prev.map((c) => (c._id === activeConversationId ? { ...c, title: res.conversationTitle } : c))
@@ -313,15 +289,13 @@ export function UserInteractionPage() {
     try {
       const current = currentConversation.messages.find((m) => m._id === messageId);
       const newFeedback = current?.feedback === feedbackType ? null : feedbackType;
-
       await conversationService.updateMessageFeedback(activeConversationId, messageId, newFeedback);
-
       setCurrentConversation((prev) => ({
         ...prev,
         messages: prev.messages.map((m) => (m._id === messageId ? { ...m, feedback: newFeedback } : m)),
       }));
     } catch {
-      // Non-critical feedback error
+      // Non-critical
     }
   };
 
@@ -379,13 +353,12 @@ export function UserInteractionPage() {
     }
   };
 
-  // Image Job Polling & Human Approval Handling
   const checkImageJobStatus = async (jobId) => {
     try {
       const job = await conversationService.getImageJob(jobId);
       setActiveImageJob(job);
     } catch {
-      // Silent error
+      // Silent
     }
   };
 
@@ -417,7 +390,6 @@ export function UserInteractionPage() {
     }
   };
 
-  // Context Selection Change
   const handleContextChange = (type, id = '', title = '') => {
     setContextType(type);
     setContextId(id);
@@ -425,187 +397,211 @@ export function UserInteractionPage() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-4.5rem)] max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 gap-4">
-      {/* Top Banner & Alert Messages */}
-      {error && <Alert variant="error" title="Academic Assistant Alert" message={error} onClose={() => setError('')} />}
-      {successMsg && <Alert variant="success" message={successMsg} onClose={() => setSuccessMsg('')} />}
+    <div className="flex flex-col h-[calc(100vh-7.5rem)] max-w-7xl mx-auto gap-4">
+      {error && (
+        <Alert variant="error" title="Academic Assistant Alert" onDismiss={() => setError('')}>
+          {error}
+        </Alert>
+      )}
+      {successMsg && (
+        <Alert variant="success" onDismiss={() => setSuccessMsg('')}>
+          {successMsg}
+        </Alert>
+      )}
 
-      {/* Main Workspace Grid: Sidebar + Chat Thread */}
-      <div className="flex-1 grid grid-cols-1 md:grid-cols-4 gap-4 min-h-0 bg-cloud-offwhite/80 rounded-2xl border border-surface-border p-2 overflow-hidden shadow-xl">
-        {/* Left Sidebar: Conversations List */}
-        <div className="hidden md:flex flex-col bg-cloud-white border border-surface-border rounded-xl overflow-hidden">
-          {/* New Chat Button */}
-          <div className="p-3 border-b border-navy-800">
+      {/* Main Clay Workspace Grid */}
+      <div className="flex-1 grid grid-cols-1 md:grid-cols-12 gap-5 min-h-0">
+        {/* Left Sidebar: Conversations History */}
+        {showHistory && (
+          <aside className="hidden md:flex md:col-span-3 flex-col clay-surface-ivory p-4 min-h-0">
             <button
               onClick={() => handleNewConversation()}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 bg-tangerine-600 hover:bg-tangerine-700 text-white font-medium text-xs rounded-lg shadow-sm transition"
+              className="w-full clay-pill-primary py-2.5 px-4 text-xs flex items-center justify-center gap-2 mb-4"
             >
               <Plus className="w-4 h-4" />
               <span>New Conversation</span>
             </button>
-          </div>
 
-          {/* Conversations History */}
-          <div className="flex-1 overflow-y-auto p-2 space-y-1">
-            <div className="px-2 py-1 text-[10px] font-bold text-cobalt-500 uppercase tracking-wider">
+            <div className="px-2 pb-2 text-[10px] font-extrabold text-clay-olive uppercase tracking-wider">
               Recent Chats
             </div>
 
-            {loading && conversations.length === 0 ? (
-              <div className="flex justify-center p-6">
-                <Spinner size="sm" />
-              </div>
-            ) : conversations.length === 0 ? (
-              <div className="text-center p-6 text-xs text-cobalt-500">No chats yet.</div>
-            ) : (
-              conversations.map((conv) => {
-                const isActive = conv._id === activeConversationId;
-                return (
-                  <div
-                    key={conv._id}
-                    onClick={() => selectConversation(conv._id)}
-                    className={`group flex items-center justify-between p-2.5 rounded-lg text-xs cursor-pointer transition ${
-                      isActive
-                        ? 'bg-tangerine-100 border border-tangerine-300 text-cobalt-950 font-semibold shadow-xs'
-                        : 'text-cloud-textSecondary hover:bg-cloud-offWhite hover:text-cloud-text'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <MessageSquare className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-tangerine-600' : 'text-cloud-textSecondary'}`} />
-                      <span className="truncate">{conv.title || 'Academic Conversation'}</span>
-                    </div>
-
-                    {isActive && (
-                      <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100">
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setRenameTitle(conv.title);
-                            setRenameModalOpen(true);
-                          }}
-                          className="p-1 hover:text-tangerine-600 rounded"
-                          title="Rename"
-                        >
-                          <Edit2 className="w-3 h-3" />
-                        </button>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setDeleteConfirmOpen(true);
-                          }}
-                          className="p-1 hover:text-red-400 rounded"
-                          title="Delete"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
+            <div className="flex-1 overflow-y-auto space-y-1.5 pr-1">
+              {loading && conversations.length === 0 ? (
+                <div className="flex justify-center p-6">
+                  <Spinner size="sm" label="" />
+                </div>
+              ) : conversations.length === 0 ? (
+                <div className="text-center p-6 text-xs text-clay-olive">No chats yet.</div>
+              ) : (
+                conversations.map((conv) => {
+                  const isActive = conv._id === activeConversationId;
+                  return (
+                    <div
+                      key={conv._id}
+                      onClick={() => selectConversation(conv._id)}
+                      className={`group flex items-center justify-between p-2.5 rounded-2xl text-xs cursor-pointer transition-all ${
+                        isActive
+                          ? 'clay-pill-sage text-clay-forest font-bold'
+                          : 'text-clay-olive hover:text-clay-forest hover:bg-clay-ivoryDeep/60'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <MessageSquare
+                          className={`w-3.5 h-3.5 shrink-0 ${
+                            isActive ? 'text-clay-terracotta' : 'text-clay-olive'
+                          }`}
+                        />
+                        <span className="truncate">{conv.title || 'Academic Conversation'}</span>
                       </div>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
 
-          {/* Context Selector Footer */}
-          <div className="p-3 bg-cloud-offWhite border-t border-cloud-border text-[11px] space-y-1.5">
-            <span className="text-[10px] font-bold text-cloud-textSecondary uppercase tracking-wider block">
-              Academic Grounding
-            </span>
-            <select
-              value={contextType === 'general' ? 'general' : `${contextType}:${contextId}`}
-              onChange={(e) => {
-                const val = e.target.value;
-                if (val === 'general') {
-                  handleContextChange('general', '', 'General Academic');
-                } else {
-                  const [t, id] = val.split(':');
-                  const item =
-                    t === 'session'
-                      ? sessionsList.find((s) => s._id === id)
-                      : subjectsList.find((s) => s._id === id);
-                  handleContextChange(t, id, item?.title || item?.name || 'Selected Context');
-                }
-              }}
-              className="w-full bg-cloud-white border border-cloud-border text-cloud-text text-xs rounded-lg p-2 focus:ring-2 focus:ring-tangerine-500 focus:outline-none transition shadow-xs"
-            >
-              <option value="general">Global Academic Knowledge</option>
-              {sessionsList.length > 0 && (
-                <optgroup label="Learning Sessions">
-                  {sessionsList.map((s) => (
-                    <option key={s._id} value={`session:${s._id}`}>
-                      Lecture: {s.title}
-                    </option>
-                  ))}
-                </optgroup>
+                      {isActive && (
+                        <div className="flex items-center gap-1 opacity-80 group-hover:opacity-100">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setRenameTitle(conv.title);
+                              setRenameModalOpen(true);
+                            }}
+                            className="p-1 hover:text-clay-terracotta rounded"
+                            title="Rename"
+                          >
+                            <Edit2 className="w-3 h-3" />
+                          </button>
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setDeleteConfirmOpen(true);
+                            }}
+                            className="p-1 hover:text-clay-terracottaDeep rounded"
+                            title="Delete"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })
               )}
-              {subjectsList.length > 0 && (
-                <optgroup label="Course Subjects">
-                  {subjectsList.map((sub) => (
-                    <option key={sub._id} value={`subject:${sub._id}`}>
-                      Subject: {sub.name}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-          </div>
-        </div>
+            </div>
+          </aside>
+        )}
 
-        {/* Right Main Chat Thread Area */}
-        <div className="md:col-span-3 flex flex-col bg-cloud-white border border-surface-border rounded-xl overflow-hidden">
-          {/* Header Bar */}
-          <div className="flex items-center justify-between px-5 py-3.5 bg-cobalt-950 border-b border-surface-border">
-            <div className="flex items-center gap-3">
+        {/* Right Main Chat Thread & Docked Dark Recessed Composer */}
+        <div
+          className={`${
+            showHistory ? 'md:col-span-9' : 'md:col-span-12'
+          } flex flex-col clay-surface-ivory p-4 sm:p-5 min-h-0 gap-4`}
+        >
+          {/* Top Header Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-clay-forest/10">
+            <div className="flex items-center gap-3 min-w-0">
               <BotAvatar
                 type="flower"
-                state={sending ? "working" : "default"}
-                size={32}
-                color="#F08A4B"
+                state={sending ? 'working' : 'default'}
+                size={34}
+                color="#E06D53"
                 seed={currentConversation?._id || 'guest'}
-                className="rounded-lg shadow-xs"
+                className="rounded-xl shadow-sm"
                 aria-label="Academic Assistant"
               />
-              <div>
-                <h2 className="text-sm font-bold text-white tracking-wide">
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-extrabold text-clay-forest truncate">
                   {currentConversation?.title || 'Academic Conversation'}
                 </h2>
-                <div className="flex items-center gap-2 text-[11px] text-cobalt-300">
-                  <Badge variant="tangerine">
-                    {contextType === 'session'
-                      ? `Lecture: ${contextTitle}`
-                      : contextType === 'subject'
-                      ? `Subject: ${contextTitle}`
-                      : 'General Academic'}
-                  </Badge>
-                  <span>&bull;</span>
-                  <span>BYOK Isolation Active</span>
+                <div className="flex items-center gap-2 text-[11px] text-clay-olive">
+                  <Badge variant="sage">BYOK Active</Badge>
+                  <span className="truncate font-semibold">{contextTitle}</span>
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              {/* Subject / Grounding Context Selector Pill */}
+              <select
+                value={contextType === 'general' ? 'general' : `${contextType}:${contextId}`}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (val === 'general') {
+                    handleContextChange('general', '', 'General Academic');
+                  } else {
+                    const [t, id] = val.split(':');
+                    const item =
+                      t === 'session'
+                        ? sessionsList.find((s) => s._id === id)
+                        : subjectsList.find((s) => s._id === id);
+                    handleContextChange(t, id, item?.title || item?.name || 'Selected Context');
+                  }
+                }}
+                aria-label="Academic Grounding Context"
+                className="clay-recessed-ivory rounded-full px-3.5 py-1.5 text-xs font-bold text-clay-forest max-w-[200px]"
+              >
+                <option value="general">Global Academic Knowledge</option>
+                {sessionsList.length > 0 && (
+                  <optgroup label="Learning Sessions">
+                    {sessionsList.map((s) => (
+                      <option key={s._id} value={`session:${s._id}`}>
+                        Lecture: {s.title}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+                {subjectsList.length > 0 && (
+                  <optgroup label="Course Subjects">
+                    {subjectsList.map((sub) => (
+                      <option key={sub._id} value={`subject:${sub._id}`}>
+                        Subject: {sub.name}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+
+              <button
+                type="button"
+                onClick={() => setImageMemoryOpen(true)}
+                className={`clay-pill-ivory px-3 py-1.5 text-xs inline-flex items-center gap-1.5 ${
+                  imageInstructions ? 'ring-1 ring-clay-terracotta/40' : ''
+                }`}
+                title="View or edit saved Image Style Memory"
+              >
+                <Image className="w-3.5 h-3.5 text-clay-terracotta" />
+                <span>Image Memory</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setShowHistory(!showHistory)}
+                className="hidden md:inline-flex clay-pill-ivory px-3 py-1.5 text-xs items-center gap-1.5"
+                title="Toggle History"
+              >
+                <PanelLeftOpen className="w-3.5 h-3.5" />
+                <span>History</span>
+              </button>
+
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 onClick={() => setClearConfirmOpen(true)}
                 disabled={!currentConversation?.messages?.length}
                 title="Clear Chat Messages"
-                className="text-cobalt-300 hover:text-white hover:bg-cobalt-900 border border-cobalt-800/80"
               >
-                Clear Messages
+                Clear
               </Button>
             </div>
           </div>
 
-          {/* Messages Scroll Area */}
-          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+          {/* Center Conversation Stream */}
+          <div ref={chatScrollRef} className="flex-1 overflow-y-auto px-1 sm:px-3 py-2 space-y-5">
             {!currentConversation?.messages?.length ? (
-              <EmptyState
-                icon={Sparkles}
-                title="Your Academic AI Partner is Ready"
-                description="Ask anything about your university subjects, uploaded lecture slides, formulas, or request technical diagrams."
-              >
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-w-lg mt-4 text-left">
+              <div className="py-8 flex flex-col items-center">
+                <EmptyState
+                  icon={Sparkles}
+                  title="Your Academic AI Partner is Ready"
+                  description="Ask anything about your university subjects, uploaded lecture slides, formulas, or request technical diagrams."
+                />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-xl w-full mt-2">
                   {[
                     'Explain the core working principle from my lecture',
                     'Compare two fundamental concepts in a table',
@@ -618,13 +614,13 @@ export function UserInteractionPage() {
                         setInputQuery(sample);
                         textareaRef.current?.focus();
                       }}
-                      className="p-2.5 text-xs bg-cobalt-950 hover:bg-cobalt-900 border border-surface-border rounded-lg text-cobalt-200 hover:text-white transition text-left"
+                      className="clay-recessed-ivory p-3.5 text-xs font-semibold text-clay-forest hover:bg-clay-sage/40 transition-all text-left"
                     >
                       &ldquo;{sample}&rdquo;
                     </button>
                   ))}
                 </div>
-              </EmptyState>
+              </div>
             ) : (
               currentConversation.messages.map((msg, index) => {
                 const isUser = msg.role === 'user';
@@ -638,53 +634,67 @@ export function UserInteractionPage() {
                       <BotAvatar
                         type="star"
                         state={msg._id?.startsWith('temp_') || (index === currentConversation?.messages?.length - 1 && sending) ? 'working' : 'default'}
-                        size={28}
-                        color="#F08A4B"
+                        size={30}
+                        color="#E06D53"
                         seed={msg._id || `ai-${index}`}
-                        className="shrink-0 shadow-xs"
+                        className="shrink-0 mt-1"
                         aria-label="AI Assistant"
                       />
                     )}
 
                     <div className="max-w-[85%] sm:max-w-[75%] space-y-2">
+                      {/* User: Sage Clay right-aligned soft bubble; AI: Sculpted Ivory left-aligned clay card with rich Markdown & Inline Image Card */}
                       <div
-                        className={`p-4 rounded-2xl text-xs leading-relaxed shadow-sm ${
+                        className={`p-4 text-xs sm:text-sm leading-relaxed ${
                           isUser
-                            ? 'bg-tangerine-600 text-white rounded-tr-none font-medium'
-                            : 'bg-cobalt-950 border border-cobalt-800 text-white rounded-tl-none whitespace-pre-wrap'
+                            ? 'clay-surface-sage rounded-3xl rounded-tr-md font-semibold text-clay-forest whitespace-pre-wrap'
+                            : 'clay-surface-ivory rounded-3xl rounded-tl-md text-clay-forest'
                         }`}
                       >
-                        {parsedContent.text}
+                        {isUser ? (
+                          parsedContent.text
+                        ) : (
+                          <>
+                            <ClayMarkdown content={parsedContent.text} />
+                            {(msg.imageJobId || msg.metadata?.jobId) && (
+                              <ChatImageCard
+                                conversationId={activeConversationId}
+                                messageId={msg._id}
+                                initialJobId={msg.imageJobId}
+                                initialMetadata={msg.metadata || {}}
+                                onInstructionsUpdated={(updated) => setImageInstructions(updated)}
+                              />
+                            )}
+                          </>
+                        )}
                       </div>
 
-                      {/* Grounded Citations Badges */}
                       {!isUser && msg.citations && msg.citations.length > 0 && (
                         <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px]">
-                          <span className="text-cloud-textSecondary font-medium">Sources Grounded:</span>
+                          <span className="text-clay-olive font-bold">Sources Grounded:</span>
                           {msg.citations.map((c, cIdx) => (
                             <span
                               key={cIdx}
-                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-cobalt-900 border border-cobalt-800 text-tangerine-300 font-mono shadow-xs"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full clay-recessed-ivory text-clay-forest font-mono"
                               title={c.snippet || c.filename}
                             >
-                              <FileText className="w-2.5 h-2.5 text-tangerine-400" />
+                              <FileText className="w-2.5 h-2.5 text-clay-terracotta" />
                               <span>{c.filename}</span>
-                              {c.pageOrSlide && <span className="opacity-80">({c.pageOrSlide})</span>}
+                              {c.pageOrSlide && <span className="opacity-75">({c.pageOrSlide})</span>}
                             </span>
                           ))}
                         </div>
                       )}
 
-                      {/* Assistant Actions Bar: Copy & Feedback */}
                       {!isUser && (
-                        <div className="flex items-center gap-3 pt-0.5 text-cloud-textSecondary text-[11px]">
+                        <div className="flex items-center gap-3 pt-0.5 text-clay-olive text-[11px]">
                           <button
                             onClick={() => handleCopy(msg._id, parsedContent.text)}
-                            className="flex items-center gap-1 hover:text-cobalt-950 transition font-medium"
+                            className="flex items-center gap-1 hover:text-clay-forest transition font-semibold"
                             title="Copy Response"
                           >
                             {copiedMsgId === msg._id ? (
-                              <Check className="w-3.5 h-3.5 text-success" />
+                              <Check className="w-3.5 h-3.5 text-clay-terracotta" />
                             ) : (
                               <Copy className="w-3.5 h-3.5" />
                             )}
@@ -695,8 +705,8 @@ export function UserInteractionPage() {
 
                           <button
                             onClick={() => handleFeedback(msg._id, 'helpful')}
-                            className={`p-1 rounded hover:text-cobalt-950 transition ${
-                              msg.feedback === 'helpful' ? 'text-tangerine-600 font-bold' : ''
+                            className={`p-1 rounded-full hover:text-clay-forest transition ${
+                              msg.feedback === 'helpful' ? 'text-clay-terracotta font-bold' : ''
                             }`}
                             title="Helpful Answer"
                           >
@@ -704,8 +714,8 @@ export function UserInteractionPage() {
                           </button>
                           <button
                             onClick={() => handleFeedback(msg._id, 'unhelpful')}
-                            className={`p-1 rounded hover:text-cobalt-950 transition ${
-                              msg.feedback === 'unhelpful' ? 'text-error font-bold' : ''
+                            className={`p-1 rounded-full hover:text-clay-forest transition ${
+                              msg.feedback === 'unhelpful' ? 'text-clay-terracottaDeep font-bold' : ''
                             }`}
                             title="Not Helpful"
                           >
@@ -716,7 +726,7 @@ export function UserInteractionPage() {
                     </div>
 
                     {isUser && (
-                      <div className="w-7 h-7 rounded-full bg-cobalt-900 border border-cobalt-700 flex items-center justify-center text-white shrink-0 text-xs font-bold shadow-xs">
+                      <div className="w-8 h-8 rounded-2xl clay-pill-primary flex items-center justify-center text-clay-ivory shrink-0 text-[11px] font-extrabold mt-1">
                         You
                       </div>
                     )}
@@ -725,47 +735,35 @@ export function UserInteractionPage() {
               })
             )}
 
-            {/* Active Image Generation Job Card (Playwright / Google Flow / Human-in-the-Loop) */}
+            {/* Active Image Generation Job Card */}
             {activeImageJob && (
-              <Card className="border-tangerine-500/40 bg-cobalt-950/80 shadow-lg">
+              <Card surface="forest">
                 <CardHeader>
                   <CardTitle icon={Image}>
                     <div className="flex items-center justify-between w-full">
-                      <span className="text-xs font-bold text-white">
+                      <span className="text-xs font-bold text-clay-ivory">
                         Educational Visual Generation ({activeImageJob.provider})
                       </span>
-                      <Badge
-                        variant={
-                          activeImageJob.status === 'completed'
-                            ? 'green'
-                            : activeImageJob.status === 'waiting_approval' ||
-                              activeImageJob.status === 'waiting_verification'
-                            ? 'warning'
-                            : activeImageJob.status === 'failed'
-                            ? 'danger'
-                            : 'tangerine'
-                        }
-                      >
+                      <Badge variant="terracotta">
                         {activeImageJob.status.replace('_', ' ').toUpperCase()}
                       </Badge>
                     </div>
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <p className="text-xs text-cobalt-300">
+                  <p className="text-xs text-clay-sage">
                     <strong>Prompt:</strong> &ldquo;{activeImageJob.prompt}&rdquo;
                   </p>
 
-                  {/* 2-Step Verification / Human Approval Challenge */}
                   {(activeImageJob.status === 'waiting_approval' ||
                     activeImageJob.status === 'waiting_verification' ||
                     activeImageJob.status === 'login_required') && (
-                    <div className="p-3.5 rounded-xl bg-tangerine-950/40 border border-tangerine-500/30 space-y-3">
-                      <div className="flex items-start gap-2.5 text-xs text-tangerine-200">
-                        <ShieldAlert className="w-4 h-4 text-tangerine-400 shrink-0 mt-0.5" />
+                    <div className="clay-recessed-forest p-4 space-y-3">
+                      <div className="flex items-start gap-2.5 text-xs text-clay-ivory">
+                        <ShieldAlert className="w-4 h-4 text-clay-terracotta shrink-0 mt-0.5" />
                         <div>
-                          <p className="font-semibold text-white">External Service Verification Gateway</p>
-                          <p className="text-cobalt-300 mt-0.5">
+                          <p className="font-bold">External Service Verification Gateway</p>
+                          <p className="text-clay-sage/85 mt-0.5">
                             {activeImageJob.verificationMessage ||
                               'Google Flow browser session requires explicit student confirmation or 2-Step Verification.'}
                           </p>
@@ -773,7 +771,7 @@ export function UserInteractionPage() {
                       </div>
 
                       {activeImageJob.screenshotData && (
-                        <div className="rounded-lg overflow-hidden border border-cobalt-800 max-h-48 flex justify-center bg-cobalt-950">
+                        <div className="rounded-xl overflow-hidden max-h-48 flex justify-center bg-black/40">
                           <img
                             src={activeImageJob.screenshotData}
                             alt="Verification Challenge Screenshot"
@@ -792,7 +790,7 @@ export function UserInteractionPage() {
                           Approve &amp; Continue
                         </Button>
                         <Button
-                          variant="secondary"
+                          variant="sage"
                           size="sm"
                           onClick={() => handleApproveImage('dall-e-3')}
                           loading={approvingJob}
@@ -800,7 +798,7 @@ export function UserInteractionPage() {
                           Use OpenAI DALL-E (BYOK)
                         </Button>
                         <Button
-                          variant="ghost"
+                          variant="outline"
                           size="sm"
                           onClick={() => handleApproveImage('diagram')}
                           loading={approvingJob}
@@ -808,7 +806,7 @@ export function UserInteractionPage() {
                           Generate Concept Diagram
                         </Button>
                         <Button
-                          variant="outline"
+                          variant="ghost"
                           size="sm"
                           onClick={handleCancelImage}
                           disabled={approvingJob}
@@ -819,7 +817,6 @@ export function UserInteractionPage() {
                     </div>
                   )}
 
-                  {/* Completed Output */}
                   {activeImageJob.status === 'completed' && (
                     <div className="space-y-3 pt-2">
                       {activeImageJob.imageFormat === 'mermaid' ? (
@@ -829,20 +826,20 @@ export function UserInteractionPage() {
                           description="Generated concept architecture diagram."
                         />
                       ) : (
-                        <div className="rounded-xl overflow-hidden border border-cobalt-800 bg-cobalt-950 flex flex-col items-center">
+                        <div className="rounded-2xl overflow-hidden clay-recessed-forest flex flex-col items-center">
                           <img
                             src={activeImageJob.imageUrl}
                             alt={activeImageJob.prompt}
                             className="w-full max-h-96 object-cover"
                           />
-                          <div className="w-full p-2.5 bg-cobalt-900 border-t border-cobalt-800 flex items-center justify-between">
-                            <span className="text-[11px] text-cobalt-300">Generated Educational Visual</span>
+                          <div className="w-full p-3 flex items-center justify-between">
+                            <span className="text-[11px] text-clay-sage">Generated Educational Visual</span>
                             <a
                               href={activeImageJob.imageUrl}
                               download={`unipilot_${Date.now()}.png`}
                               target="_blank"
                               rel="noreferrer"
-                              className="flex items-center gap-1 text-xs text-tangerine-400 hover:text-tangerine-300 font-medium"
+                              className="flex items-center gap-1.5 text-xs text-clay-terracotta hover:underline font-bold"
                             >
                               <Download className="w-3.5 h-3.5" />
                               <span>Download</span>
@@ -853,60 +850,66 @@ export function UserInteractionPage() {
                     </div>
                   )}
 
-                  {/* Failed State */}
                   {activeImageJob.status === 'failed' && (
-                    <Alert
-                      variant="error"
-                      title="Generation Unsuccessful"
-                      message={activeImageJob.error || 'Failed to complete image generation.'}
-                    />
+                    <Alert variant="error" title="Generation Unsuccessful">
+                      {activeImageJob.error || 'Failed to complete image generation.'}
+                    </Alert>
                   )}
                 </CardContent>
               </Card>
             )}
 
             {sending && (
-              <div className="flex items-center gap-2 text-xs text-tangerine-300 animate-pulse pl-9">
-                <Spinner size="sm" />
+              <div className="flex items-center gap-2 text-xs text-clay-terracotta font-semibold animate-pulse pl-10">
+                <Spinner size="sm" label="" />
                 <span>UniPilot AI is analyzing grounded course materials &amp; synthesizing answer...</span>
               </div>
             )}
-
-            <div ref={messagesEndRef} />
           </div>
 
-          {/* Bottom Message Input Bar */}
-          <div className="p-3 sm:p-4 bg-cobalt-950 border-t border-surface-border">
+          {/* Bottom Docked Deep Forest Charcoal Clay Prompt Composer */}
+          <div className="clay-surface-forest p-3.5 sm:p-4 rounded-[26px]">
             <form onSubmit={handleSendMessage} className="space-y-2">
-              <div className="relative flex items-end bg-cobalt-900 border border-cobalt-700 rounded-xl focus-within:border-tangerine-500 focus-within:ring-1 focus-within:ring-tangerine-500">
+              <div className="clay-recessed-forest flex items-end gap-2 p-2">
+                <button
+                  type="button"
+                  onClick={() => textareaRef.current?.focus()}
+                  className="w-9 h-9 rounded-full bg-clay-forestLight hover:bg-clay-sage/20 text-clay-sage flex items-center justify-center flex-shrink-0 transition-colors"
+                  title={`Grounded to: ${contextTitle}`}
+                  aria-label="Context attachment"
+                >
+                  <Paperclip className="w-4 h-4" />
+                </button>
+
                 <textarea
                   ref={textareaRef}
                   value={inputQuery}
                   onChange={(e) => setInputQuery(e.target.value)}
                   onKeyDown={handleKeyDown}
-                  placeholder={`Ask anything about ${contextTitle}... (e.g. "Explain the formula step-by-step", "Generate an image for CNN")`}
+                  placeholder={`Ask anything about ${contextTitle}... (e.g. "Explain step-by-step")`}
                   rows={2}
-                  className="w-full bg-transparent px-3.5 py-2.5 text-xs text-white placeholder-cobalt-300 focus:outline-none resize-none leading-relaxed"
+                  className="w-full bg-transparent px-2 py-1.5 text-xs sm:text-sm text-clay-ivory placeholder-clay-sage/60 focus:outline-none resize-none leading-relaxed"
                 />
 
-                <div className="p-2">
-                  <button
-                    type="submit"
-                    disabled={!inputQuery.trim() || sending}
-                    className="p-2 bg-tangerine-600 hover:bg-tangerine-700 disabled:opacity-40 text-white rounded-lg transition shadow-sm"
-                    title="Send message"
-                  >
-                    <Send className="w-4 h-4" />
-                  </button>
-                </div>
+                <button
+                  type="submit"
+                  disabled={!inputQuery.trim() || sending}
+                  className="w-10 h-10 rounded-full clay-pill-primary flex items-center justify-center flex-shrink-0 disabled:opacity-40"
+                  title="Send message"
+                  aria-label="Send message"
+                >
+                  <Send className="w-4 h-4" />
+                </button>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-cobalt-300 px-1">
-                <span className="flex items-center gap-1">
-                  <Info className="w-3 h-3 text-tangerine-400" />
-                  <span>Grounding: <strong>{contextTitle}</strong></span>
+              <div className="flex items-center justify-between text-[11px] text-clay-sage/80 px-1">
+                <span className="flex items-center gap-1.5">
+                  <Info className="w-3 h-3 text-clay-terracotta" />
+                  <span>
+                    Grounding: <strong className="text-clay-ivory">{contextTitle}</strong>
+                  </span>
                 </span>
-                <span className="hidden sm:inline">Press Enter to send, Shift+Enter for new line</span>
+                <span className="hidden sm:inline">Enter to send, Shift+Enter for new line</span>
               </div>
             </form>
           </div>
@@ -924,7 +927,7 @@ export function UserInteractionPage() {
             type="text"
             value={renameTitle}
             onChange={(e) => setRenameTitle(e.target.value)}
-            className="w-full bg-cloud-white border border-cloud-border rounded-lg p-2.5 text-xs text-cloud-text placeholder-cloud-textMuted focus:outline-none focus:ring-2 focus:ring-tangerine-500 shadow-xs"
+            className="w-full clay-recessed-ivory p-3 text-sm text-clay-forest placeholder-clay-olive/70"
             placeholder="Conversation title"
           />
           <div className="flex justify-end gap-2">
@@ -944,10 +947,9 @@ export function UserInteractionPage() {
         onClose={() => setDeleteConfirmOpen(false)}
         title="Delete Conversation"
       >
-        <div className="space-y-4 text-xs text-cloud-textSecondary">
+        <div className="space-y-4 text-xs text-clay-olive">
           <p>
-            Are you sure you want to permanently delete this academic conversation? This action cannot be
-            undone.
+            Are you sure you want to permanently delete this academic conversation? This action cannot be undone.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setDeleteConfirmOpen(false)}>
@@ -966,10 +968,9 @@ export function UserInteractionPage() {
         onClose={() => setClearConfirmOpen(false)}
         title="Clear Conversation History"
       >
-        <div className="space-y-4 text-xs text-cloud-textSecondary">
+        <div className="space-y-4 text-xs text-clay-olive">
           <p>
-            Are you sure you want to clear all messages in this conversation thread? Grounding settings will
-            be retained.
+            Are you sure you want to clear all messages in this conversation thread? Grounding settings will be retained.
           </p>
           <div className="flex justify-end gap-2">
             <Button variant="ghost" size="sm" onClick={() => setClearConfirmOpen(false)}>
@@ -981,9 +982,74 @@ export function UserInteractionPage() {
           </div>
         </div>
       </Modal>
+
+      {/* Image Style Memory Modal */}
+      <Modal
+        isOpen={imageMemoryOpen}
+        onClose={() => setImageMemoryOpen(false)}
+        title="Saved Image Style Memory"
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-clay-olive leading-relaxed">
+            Any visual preferences learned from your feedback (or edited here) are automatically applied whenever you ask the AI Academic Assistant to generate diagrams or illustrations.
+          </p>
+          <textarea
+            rows={5}
+            maxLength={1500}
+            value={imageInstructions}
+            onChange={(e) => setImageInstructions(e.target.value)}
+            placeholder="e.g. Always use clean minimal vector diagrams with dark legible labels and warm pastel backgrounds."
+            className="w-full clay-recessed-ivory p-3.5 text-xs sm:text-sm text-clay-forest placeholder-clay-olive/70 resize-y"
+          />
+          <div className="flex items-center justify-between gap-2 pt-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={savingInstructions || !imageInstructions}
+              onClick={async () => {
+                setSavingInstructions(true);
+                try {
+                  await imageJobService.updateImageInstructions('');
+                  setImageInstructions('');
+                  setSuccessMsg('Image Style Memory cleared.');
+                  setImageMemoryOpen(false);
+                } finally {
+                  setSavingInstructions(false);
+                }
+              }}
+            >
+              Reset Memory
+            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setImageMemoryOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                loading={savingInstructions}
+                onClick={async () => {
+                  setSavingInstructions(true);
+                  try {
+                    const res = await imageJobService.updateImageInstructions(imageInstructions);
+                    setImageInstructions(res.imageInstructions || '');
+                    setSuccessMsg('Image Style Memory saved.');
+                    setImageMemoryOpen(false);
+                  } catch (err) {
+                    setError(err.message || 'Failed to save Image Style Memory.');
+                  } finally {
+                    setSavingInstructions(false);
+                  }
+                }}
+              >
+                Save Instructions
+              </Button>
+            </div>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
 
 export default UserInteractionPage;
-

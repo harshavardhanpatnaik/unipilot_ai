@@ -32,7 +32,9 @@ import {
   Table,
   FileCode,
   RotateCcw,
+  MessageSquare,
 } from 'lucide-react';
+import EmbeddedAITutor from '../components/chat/EmbeddedAITutor.jsx';
 import {
   Card,
   CardHeader,
@@ -134,6 +136,7 @@ export function LectureToLearningPage() {
     { id: 'viva', label: 'Viva Simulator', icon: HelpCircle },
     { id: 'assessment', label: 'MCQs & Evaluation', icon: Award },
     { id: 'diagram', label: 'Architecture Diagram', icon: Layout },
+    { id: 'tutor', label: 'Lesson AI Tutor', icon: MessageSquare },
   ];
 
   // Fetch all sessions
@@ -585,35 +588,35 @@ export function LectureToLearningPage() {
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
-      {/* Workspace Header */}
-      <div className="bg-cloud-white rounded-xl border border-surface-border p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div className="max-w-6xl mx-auto space-y-6">
+      {/* Workspace Hero Clay Card with Top-Right Unified Control Cluster */}
+      <div className="clay-surface-ivory p-6 space-y-5 clay-reveal">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="flex items-center gap-4">
             <BotAvatar
               type="flower"
-              color="#F08A4B"
-              size={32}
+              color="#E06D53"
+              size={36}
               state={processing ? 'working' : 'default'}
               seed={selectedSessionId}
               aria-label="Lecture-to-Learning Agent"
             />
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-2xl font-bold text-cobalt-950">Lecture-to-Learning Agent</h1>
-                <Badge variant="tangerine">AI Workspace</Badge>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-2xl font-extrabold text-clay-forest">Lecture-to-Learning Agent</h1>
+                <Badge variant="sage">AI Workspace</Badge>
               </div>
-              <p className="text-sm text-content-secondary mt-0.5">
+              <p className="text-xs sm:text-sm text-clay-olive mt-0.5">
                 Transform lecture audio, video, slides, and notes into Smart Notes, Flashcards, Viva rubrics, and Diagrams.
               </p>
             </div>
           </div>
 
-          {/* Session Switcher & Create Session */}
-          <div className="flex items-center gap-3">
+          {/* Top-Right Unified Control Cluster */}
+          <div className="flex flex-wrap items-center gap-2.5">
             {sessions.length > 0 && (
               <select
-                className="px-3 py-2 text-sm rounded-lg border border-surface-border bg-cloud-white text-content-primary focus:outline-none focus:ring-2 focus:ring-tangerine-500 font-medium"
+                className="clay-recessed-ivory rounded-full px-4 py-2 text-xs sm:text-sm font-bold text-clay-forest"
                 value={selectedSessionId}
                 onChange={(e) => handleSessionChange(e.target.value)}
               >
@@ -623,6 +626,17 @@ export function LectureToLearningPage() {
                   </option>
                 ))}
               </select>
+            )}
+
+            {sessions.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                icon={Upload}
+                onClick={() => setIsUploadModalOpen(true)}
+              >
+                Upload Material
+              </Button>
             )}
 
             <Button
@@ -635,6 +649,17 @@ export function LectureToLearningPage() {
             </Button>
           </div>
         </div>
+
+        {sessions.length > 0 && (
+          <Tabs
+            tabs={tabs}
+            activeTab={activeTab}
+            onChange={(tab) => {
+              setActiveTab(tab);
+              setError('');
+            }}
+          />
+        )}
       </div>
 
       {/* Global Alerts */}
@@ -671,19 +696,9 @@ export function LectureToLearningPage() {
         </Card>
       )}
 
-      {/* Main Tabs Navigation */}
+      {/* Main Workspace Content */}
       {sessions.length > 0 && (
         <>
-          <div className="border-b border-surface-border">
-            <Tabs
-              tabs={tabs}
-              activeTab={activeTab}
-              onChange={(tab) => {
-                setActiveTab(tab);
-                setError('');
-              }}
-            />
-          </div>
 
           {/* TAB 1: OVERVIEW & FILES */}
           {activeTab === 'overview' && (
@@ -1749,6 +1764,16 @@ export function LectureToLearningPage() {
                 </div>
               )}
             </div>
+          )}
+
+          {/* TAB 7: EMBEDDED LESSON AI TUTOR */}
+          {activeTab === 'tutor' && (
+            <EmbeddedAITutor
+              contextType="session"
+              contextId={selectedSessionId}
+              contextTitle={sessionData?.title || 'Lecture Session'}
+              title="Lesson AI Tutor"
+            />
           )}
         </>
       )}

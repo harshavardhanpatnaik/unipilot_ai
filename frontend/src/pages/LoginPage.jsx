@@ -39,36 +39,36 @@ export function LoginPage() {
 
   return (
     <div className="min-h-[80vh] flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8 bg-cloud-white p-8 sm:p-10 rounded-2xl shadow-sm border border-cloud-border">
+      <div className="max-w-md w-full space-y-7 clay-surface-ivory p-8 sm:p-10 clay-reveal">
         {/* Header */}
         <div className="text-center">
-          <div className="w-12 h-12 mx-auto rounded-xl bg-cobalt-950 flex items-center justify-center text-white shadow-sm mb-4">
-            <Compass className="w-6 h-6 text-tangerine-400" />
+          <div className="w-14 h-14 mx-auto clay-squircle-forest flex items-center justify-center mb-4">
+            <Compass className="w-7 h-7 text-clay-sage" />
           </div>
-          <h2 className="text-2xl font-bold text-cobalt-950 tracking-tight font-manrope">
+          <h2 className="text-2xl font-extrabold text-clay-forest tracking-tight">
             Sign In to UniPilot AI
           </h2>
-          <p className="mt-2 text-xs text-content-secondary font-inter">
-            Access your Exam Rescue and Lecture-to-Learning workspaces
+          <p className="mt-1.5 text-xs text-clay-olive">
+            Access your Exam Rescue, Lecture-to-Learning, and Image Studio workspaces
           </p>
         </div>
 
         {/* Error Alert */}
         {activeError && (
-          <div className="p-3 bg-tangerine-200/40 border border-tangerine-400/50 rounded-lg flex items-center space-x-2.5 text-xs text-tangerine-800">
-            <AlertCircle className="w-4 h-4 text-tangerine-800 flex-shrink-0" />
+          <div className="clay-recessed-ivory p-3.5 flex items-center gap-2.5 text-xs font-semibold text-clay-terracottaDeep">
+            <AlertCircle className="w-4 h-4 text-clay-terracottaDeep flex-shrink-0" />
             <span>{activeError}</span>
           </div>
         )}
 
         {/* Form */}
-        <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
+        <form className="space-y-4" onSubmit={handleSubmit}>
           <div>
-            <label className="block text-xs font-semibold text-cobalt-900 mb-1.5 font-inter" htmlFor="email">
+            <label className="block text-xs font-bold text-clay-forest mb-1.5" htmlFor="email">
               Student Email
             </label>
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-cobalt-400">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-clay-olive">
                 <Mail className="w-4 h-4" />
               </div>
               <input
@@ -78,19 +78,17 @@ export function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="student@university.edu"
-                className="w-full pl-9 pr-3 py-2.5 text-xs bg-cloud-white border border-cloud-border rounded-lg text-content-primary placeholder-cobalt-400 focus:outline-none focus:ring-2 focus:ring-tangerine-600 focus:border-transparent transition"
+                className="w-full pl-10 pr-4 py-2.5 text-sm clay-recessed-ivory text-clay-forest placeholder-clay-olive/70"
               />
             </div>
           </div>
 
           <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-semibold text-cobalt-900 font-inter" htmlFor="password">
-                Password
-              </label>
-            </div>
+            <label className="block text-xs font-bold text-clay-forest mb-1.5" htmlFor="password">
+              Password
+            </label>
             <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-cobalt-400">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-clay-olive">
                 <Lock className="w-4 h-4" />
               </div>
               <input
@@ -100,7 +98,7 @@ export function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"
-                className="w-full pl-9 pr-3 py-2.5 text-xs bg-cloud-white border border-cloud-border rounded-lg text-content-primary placeholder-cobalt-400 focus:outline-none focus:ring-2 focus:ring-tangerine-600 focus:border-transparent transition"
+                className="w-full pl-10 pr-4 py-2.5 text-sm clay-recessed-ivory text-clay-forest placeholder-clay-olive/70"
               />
             </div>
           </div>
@@ -108,7 +106,7 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 flex items-center justify-center py-2.5 px-4 text-xs font-semibold rounded-lg text-white bg-tangerine-600 hover:bg-tangerine-900 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-tangerine-600 shadow-sm transition disabled:opacity-50 font-inter"
+            className="w-full mt-2 flex items-center justify-center py-3 px-5 text-sm clay-pill-primary disabled:opacity-50"
           >
             {loading ? (
               <>
@@ -125,12 +123,12 @@ export function LoginPage() {
         </form>
 
         {/* Footer Link */}
-        <div className="text-center pt-2 border-t border-cloud-border">
-          <p className="text-xs text-content-secondary font-inter">
+        <div className="text-center pt-4 border-t border-clay-forest/10">
+          <p className="text-xs text-clay-olive">
             Don't have an account yet?{' '}
             <Link
               to="/register"
-              className="font-semibold text-tangerine-600 hover:text-tangerine-900 transition"
+              className="font-bold text-clay-terracotta hover:text-clay-terracottaDeep transition-colors"
             >
               Create Account
             </Link>
@@ -142,4 +140,3 @@ export function LoginPage() {
 }
 
 export default LoginPage;
-

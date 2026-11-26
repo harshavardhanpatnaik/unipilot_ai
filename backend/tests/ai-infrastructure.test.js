@@ -126,7 +126,7 @@ describe('Shared AI Infrastructure Suite (Phase 5)', () => {
       const model = await createChatModel(userAId);
       assert(model instanceof BYOKChatModel, 'Should be instance of BYOKChatModel');
       assert.strictEqual(model.provider, 'gemini');
-      assert.strictEqual(model.modelName, 'gemini-1.5-flash');
+      assert.strictEqual(model.modelName, 'gemini-3.8-flash');
       assert.strictEqual(model.userId, userAId);
     });
 
@@ -288,7 +288,7 @@ describe('Shared AI Infrastructure Suite (Phase 5)', () => {
     });
 
     it('should retrieve model context limits with safe fallback', () => {
-      assert.strictEqual(getModelContextLimit('gemini-1.5-flash'), 1000000);
+      assert.strictEqual(getModelContextLimit('gemini-3.8-flash'), 1000000);
       assert.strictEqual(getModelContextLimit('llama-3.3-70b-versatile'), 128000);
       assert.strictEqual(getModelContextLimit('unknown-model'), 32000); // Safe fallback
     });
@@ -579,7 +579,7 @@ describe('Shared AI Infrastructure Suite (Phase 5)', () => {
       assert.strictEqual(res.body.success, true);
       assert.strictEqual(res.body.data.isReady, true);
       assert.strictEqual(res.body.data.activeProvider, 'gemini');
-      assert.strictEqual(res.body.data.activeModel, 'gemini-1.5-flash');
+      assert.strictEqual(res.body.data.activeModel, 'gemini-3.8-flash');
       assert.strictEqual(res.body.data.capabilities.diagramFallback, true);
     });
 

@@ -9,6 +9,9 @@ import { HumanMessage, SystemMessage, AIMessage } from '@langchain/core/messages
 import { ACADEMIC_SYSTEM_PROMPT, CONVERSATION_SYSTEM_PROMPT } from '../ai/prompts/promptTemplates.js';
 import { detectImageIntent } from './image/imageIntent.service.js';
 import { enhanceImagePrompt } from './image/promptEnhancer.service.js';
+import googleFlowAutomationService from './image/googleFlowAutomation.service.js';
+import browserAutomationService from './image/browserAutomation.service.js';
+import * as googleFlowAuthService from './image/googleFlowAuth.service.js';
 import AppError from '../utils/AppError.js';
 import logger from '../utils/logger.js';
 
@@ -258,40 +261,52 @@ export async function sendMessage(userId, conversationId, messageText, options =
   let imageJob = null;
 
   if (intentResult.intent === 'IMAGE_GENERATION') {
-    // 1. Enhance the image prompt using BYOK LLM (Phase 2 Task 3)
-    const enhanced = await enhanceImagePrompt(query, sourceContext, userId, options);
+    const recentMessages = conversation.messages.slice(-7, -1);
 
-    // 2. Prepare structured image-generation request for future Phase 4 (no fake images, no mock URLs)
-    imageJob = await ImageJob.create({
-      userId,
-      conversationId: conversation._id,
-      prompt: enhanced.enhancedPrompt,
-      status: 'preparing',
-      provider: 'google_flow',
-      imageFormat: 'png',
-      metadata: {
-        originalPrompt: query,
-        enhancedPrompt: enhanced.enhancedPrompt,
-        intent: 'IMAGE_GENERATION',
-        subject: intentResult.subject,
-        style: enhanced.style,
-        aspectRatio: enhanced.aspectRatio,
-        enhancerProvider: enhanced.provider,
-        enhancerModel: enhanced.model,
-      },
+    // 1. Two-stage context-aware prompt polishing (recent chat + saved imageInstructions)
+    const enhanced = await enhanceImagePrompt(query, sourceContext, userId, {
+      ...options,
+      recentMessages,
     });
 
+    // 2. Trigger real Image Studio pipeline when Google Flow is connected, else browserAutomation fallback
+    const gfStatus = await googleFlowAuthService.getSessionStatus(userId).catch(() => null);
+    const isGfConnected = Boolean(gfStatus && gfStatus.connected);
+
+    if (isGfConnected && !options.injectedModel) {
+      imageJob = await googleFlowAutomationService.createImageJob(userId, {
+        prompt: enhanced.enhancedPrompt,
+        model: 'Nano Banana Pro',
+        aspectRatio: enhanced.aspectRatio || '16:9',
+        imageCount: 1,
+      });
+    } else {
+      imageJob = await browserAutomationService.createImageJob(userId, {
+        prompt: enhanced.enhancedPrompt,
+        aspectRatio: enhanced.aspectRatio || '16:9',
+        provider: 'google_flow',
+      });
+    }
+
+    assistantMetadata = {
+      jobId: imageJob._id.toString(),
+      rawPrompt: query,
+      polishedPrompt: enhanced.enhancedPrompt,
+      appliedInstructions: enhanced.appliedInstructions || '',
+      aspectRatio: enhanced.aspectRatio || '16:9',
+      status: imageJob.status,
+      imageUrl: imageJob.imageUrl || imageJob.images?.[0]?.url || null,
+      feedbackState: null,
+    };
+
     assistantContent =
-      `I have analyzed your visual request and formulated an enhanced prompt for generation:\n\n` +
-      `**Subject:** ${intentResult.subject || query}\n\n` +
-      `**Enhanced Visual Prompt:**\n> ${enhanced.enhancedPrompt}\n\n` +
-      `*(Visual style: **${enhanced.style}**, Aspect ratio: **${enhanced.aspectRatio}**)*\n\n` +
-      `*(Note: Image generation via Google Flow browser automation is prepared and queued. Generation execution will begin once Google Flow is connected in Settings.)*`;
+      `I have polished your visual request and started generating it in **Image Studio**:\n\n` +
+      `**Subject:** ${intentResult.subject || query}`;
 
   } else if (intentResult.intent === 'IMAGE_EDITING_OR_FOLLOW_UP') {
-    // Check if sufficient previous image context exists in this conversation
+    const recentMessages = conversation.messages.slice(-7, -1);
     const previousJobMsg = [...conversation.messages]
-      .slice(0, -1) // exclude current user message
+      .slice(0, -1)
       .reverse()
       .find((m) => m.imageJobId);
 
@@ -302,37 +317,44 @@ export async function sendMessage(userId, conversationId, messageText, options =
 
     if (previousJob) {
       const prevContext = `Previous visual subject: "${previousJob.metadata?.subject || previousJob.prompt}". Previous prompt: "${previousJob.prompt}".`;
-      const enhanced = await enhanceImagePrompt(query, prevContext, userId, options);
-
-      imageJob = await ImageJob.create({
-        userId,
-        conversationId: conversation._id,
-        prompt: enhanced.enhancedPrompt,
-        status: 'preparing',
-        provider: 'google_flow',
-        imageFormat: 'png',
-        metadata: {
-          originalPrompt: query,
-          enhancedPrompt: enhanced.enhancedPrompt,
-          intent: 'IMAGE_EDITING_OR_FOLLOW_UP',
-          previousJobId: previousJob._id,
-          isFollowUp: true,
-          subject: intentResult.subject,
-          style: enhanced.style,
-          aspectRatio: enhanced.aspectRatio,
-          enhancerProvider: enhanced.provider,
-          enhancerModel: enhanced.model,
-        },
+      const enhanced = await enhanceImagePrompt(query, prevContext, userId, {
+        ...options,
+        recentMessages,
       });
 
+      const gfStatus = await googleFlowAuthService.getSessionStatus(userId).catch(() => null);
+      const isGfConnected = Boolean(gfStatus && gfStatus.connected);
+
+      if (isGfConnected && !options.injectedModel) {
+        imageJob = await googleFlowAutomationService.createImageJob(userId, {
+          prompt: enhanced.enhancedPrompt,
+          model: 'Nano Banana Pro',
+          aspectRatio: enhanced.aspectRatio || '16:9',
+          imageCount: 1,
+        });
+      } else {
+        imageJob = await browserAutomationService.createImageJob(userId, {
+          prompt: enhanced.enhancedPrompt,
+          aspectRatio: enhanced.aspectRatio || '16:9',
+          provider: 'google_flow',
+        });
+      }
+
+      assistantMetadata = {
+        jobId: imageJob._id.toString(),
+        rawPrompt: query,
+        polishedPrompt: enhanced.enhancedPrompt,
+        appliedInstructions: enhanced.appliedInstructions || '',
+        aspectRatio: enhanced.aspectRatio || '16:9',
+        status: imageJob.status,
+        imageUrl: imageJob.imageUrl || imageJob.images?.[0]?.url || null,
+        feedbackState: null,
+      };
+
       assistantContent =
-        `I have updated your previous visual request with the requested modifications:\n\n` +
-        `**Modification Focus:** ${intentResult.subject || query}\n\n` +
-        `**Updated Enhanced Prompt:**\n> ${enhanced.enhancedPrompt}\n\n` +
-        `*(Reference Image Job: ${previousJob._id.toString().slice(-6)})*\n\n` +
-        `*(Note: Image variation via Google Flow browser automation will be generated once connected.)*`;
+        `I have updated your visual request and started regenerating it in **Image Studio**:\n\n` +
+        `**Modification Focus:** ${intentResult.subject || query}`;
     } else {
-      // No previous image exists in this conversation
       assistantContent =
         `You requested to modify or create a variation of an image, but there is no previous image generated in this conversation.\n\n` +
         `Could you please describe the complete visual or diagram you would like me to create from scratch?`;
@@ -389,11 +411,12 @@ export async function sendMessage(userId, conversationId, messageText, options =
   }
 
   await conversation.save();
+  const savedAssistantMessage = conversation.messages[conversation.messages.length - 1];
 
   return {
     conversationId: conversation._id,
     conversationTitle: conversation.title,
-    message: assistantMessage,
+    message: savedAssistantMessage || assistantMessage,
     imageJob,
     intent: intentResult.intent,
   };
